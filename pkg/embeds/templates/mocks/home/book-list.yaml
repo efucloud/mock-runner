@@ -1,0 +1,21 @@
+version: v1
+kind: APIDefinition
+metadata:
+  name: 📚书籍列表
+  labels:
+    module: book
+  annotations: {}
+  description: 籍列表
+spec:
+  protocol: http
+  method: get
+  path: /book
+  cases:
+
+  - response:
+      simple:
+        code: 200
+        header:
+          Content-Type: text/html
+        body:
+          contentFromFile: html/book.html

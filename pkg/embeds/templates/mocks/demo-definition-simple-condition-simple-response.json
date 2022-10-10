@@ -1,0 +1,85 @@
+{
+  "version": "v1",
+  "kind": "APIDefinition",
+  "metadata": {
+    "name": "SimpleConditionAndSimpleResponse",
+    "labels": {
+      "module": "test"
+    },
+    "annotations": null,
+    "description": "SimpleConditionAndSimpleResponse"
+  },
+  "spec": {
+    "protocol": "http",
+    "method": "GET",
+    "path": "/api/v1/SimpleConditionAndSimpleResponse",
+    "consumes": [
+      "application/json",
+      "application/xml"
+    ],
+    "produces": [
+      "application/json",
+      "application/xml"
+    ],
+    "parameters": [
+      {
+        "position": "query",
+        "name": "key",
+        "description": "query param",
+        "type": "string"
+      }
+    ],
+    "cases": [
+      {
+        "condition": {
+          "simple": {
+            "logicAnd": true,
+            "items": [
+              {
+                "valueFrom": "$request.query.key",
+                "operator": "=",
+                "value": "value"
+              }
+            ]
+          }
+        },
+        "response": {
+          "simple": {
+            "code": 200,
+            "header": {
+              "header1": "values"
+            },
+            "body": {
+              "content": "{\"message\":\"success\"}"
+            }
+          }
+        }
+      },
+      {
+        "condition": {
+          "simple": {
+            "logicAnd": true,
+            "items": [
+              {
+                "valueFrom": "$request.query.key2",
+                "operator": "=",
+                "value": "value2"
+              }
+            ]
+          }
+        },
+        "response": {
+          "simple": {
+            "code": 200,
+            "header": {
+              "header2": "values2"
+            },
+            "body": {
+              "content": "{\"message\":\"condition2 success\"}"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,211 @@
+/*
+Copyright 2022 The efucloud.com Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package mock
+
+import (
+	"context"
+	"fmt"
+	"github.com/efucloud/mock-runner/pkg/config"
+	"github.com/efucloud/mock-runner/pkg/definitions"
+	"github.com/efucloud/mock-runner/pkg/embeds"
+	"github.com/efucloud/mock-runner/pkg/utils"
+	restfulspec "github.com/emicklei/go-restful-openapi/v2"
+	"github.com/emicklei/go-restful/v3"
+	"github.com/fsnotify/fsnotify"
+	"github.com/go-openapi/spec"
+	"google.golang.org/grpc"
+	"io/fs"
+	"k8s.io/klog/v2"
+	"net/http"
+	"path"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+)
+
+type Server struct {
+	Port          int
+	Path          string
+	lock          sync.Mutex
+	Container     *restful.Container
+	StaticHandler http.Handler
+	WebService    *restful.WebService
+	httpServer    *http.Server
+	grpcServer    *grpc.Server
+	watcher       *fsnotify.Watcher
+	GRPCMethods   sync.Map
+	Apis          map[string]string
+	Labels        map[string]string
+	Running       bool
+	Mocks         map[string]definitions.MockDefinition
+}
+
+func NewServer(p string, port int, watch bool) *Server {
+	s := &Server{
+		Port: port,
+		Path: p,
+	}
+	if watch {
+		klog.Infof("app will watch file change and reload")
+		s.watcher, _ = fsnotify.NewWatcher()
+	}
+	return s
+}
+func (m *Server) reset() {
+	m.Mocks = make(map[string]definitions.MockDefinition)
+
+	m.Apis = make(map[string]string)
+	m.Labels = make(map[string]string)
+	// watcher will recreate when reload
+	if m.watcher != nil && m.Running {
+		m.watcher.Close()
+		m.watcher, _ = fsnotify.NewWatcher()
+	}
+	if m.httpServer != nil {
+		err := m.httpServer.Shutdown(context.TODO())
+		if err != nil {
+			klog.Errorf("shutdown old server failed, err: %s", err.Error())
+		} else {
+			klog.Infof("shutdown old server success")
+		}
+	}
+	if m.grpcServer != nil {
+		m.grpcServer.GracefulStop()
+	}
+	restful.DefaultRequestContentType(restful.MIME_JSON)
+	restful.DefaultResponseContentType(restful.MIME_JSON)
+	m.Container = restful.NewContainer()
+	m.Container.Filter(m.Container.OPTIONSFilter)
+	m.Container.Router(restful.CurlyRouter{})
+	cors := restful.CrossOriginResourceSharing{
+		ExposeHeaders:  []string{".*"},
+		AllowedHeaders: []string{"Content-Type", "Accept", ".*"},
+		AllowedMethods: []string{"GET", "POST", "DELETE", "PUT", "PATCH"},
+		CookiesAllowed: true,
+		Container:      m.Container}
+	m.Container.Filter(cors.Filter)
+	m.WebService = new(restful.WebService)
+	klog.Infof("will start http mock sever, port: %d", m.Port+1)
+	m.httpServer = new(http.Server)
+	m.httpServer.Addr = fmt.Sprintf(":%d", m.Port+1)
+	m.httpServer.Handler = m.Container
+	klog.V(4).Infof("server reset success")
+}
+func (m *Server) Start(stopCh <-chan struct{}) {
+	m.reset()
+	if m.watcher != nil {
+		go func() {
+			m.startWatcher(stopCh)
+		}()
+	}
+	m.load()
+	go m.startHttpServer(stopCh)
+	go m.startGrpcServer(stopCh)
+	<-stopCh
+}
+
+func (m *Server) startWatcher(stopCh <-chan struct{}) {
+	if m.watcher == nil {
+		klog.Warningf("watcher is empty, may init failed")
+		return
+	}
+	filepath.Walk(m.Path, func(p string, info fs.FileInfo, err error) error {
+		err = m.watcher.Add(p)
+		if err != nil {
+			klog.Errorf("watch %s failed, err: %s", p, err)
+		} else {
+			klog.V(4).Infof("watch %s success", p)
+		}
+		return err
+	})
+	for {
+		select {
+		case event, ok := <-m.watcher.Events:
+			if ok {
+				klog.Infof("event: %s, will trigger server reload all data after 5 second", event.String())
+				time.Sleep(5 * time.Second)
+				m.Start(stopCh)
+			}
+		case err, ok := <-m.watcher.Errors:
+			if ok {
+				klog.Errorf("watch %s err: %s", m.Path, err.Error())
+				return
+			}
+
+		}
+	}
+
+}
+
+func (m *Server) load() {
+	m.loadDatas()
+	m.loadProtos()
+	m.loadStatic()
+	m.loadMocks()
+	m.swagger()
+}
+func (m *Server) swagger() {
+	config := restfulspec.Config{
+		WebServices: []*restful.WebService{m.WebService}, // you control what services are visible
+		APIPath:     "/apidocs.json",
+		PostBuildSwaggerObjectHandler: func(s *spec.Swagger) {
+			m.enrichSwaggerObject(s)
+		}}
+	m.Container.Add(restfulspec.NewOpenAPIService(config))
+	m.Container.Handle("/swagger/", http.StripPrefix("/swagger/", http.FileServer(embeds.StaticFileSystem())))
+
+}
+
+func (m *Server) enrichSwaggerObject(swo *spec.Swagger) {
+	swo.Info = &spec.Info{
+		InfoProps: spec.InfoProps{
+			Title:       "http mock",
+			Description: "An Open Source Http Mock Server",
+			Contact: &spec.ContactInfo{
+				ContactInfoProps: spec.ContactInfoProps{
+					Name:  "efucloud",
+					Email: "efucloud@aliyun.com",
+					URL:   ""},
+			},
+			License: &spec.License{
+				LicenseProps: spec.LicenseProps{
+					Name: "MIT",
+					URL:  "http://mit.org"},
+			},
+			Version: "v1.0.0",
+		},
+	}
+	swo.Tags = []spec.Tag{}
+	for k, v := range m.Labels {
+		props := spec.TagProps{Description: fmt.Sprintf("%s(%s)", v, k)}
+		swo.Tags = append(swo.Tags, spec.Tag{TagProps: props})
+	}
+}
+
+func (m *Server) loadDatas() {
+	p := path.Join(m.Path, DataPath)
+	klog.V(4).Infof("ready to load data from path: %s", p)
+	datas := utils.LoadDirFileData(p)
+	for k, v := range datas {
+		config.MockData.Store(k, string(v))
+		// for windows
+		config.MockData.Store(strings.ReplaceAll(k, "\\", "/"), string(v))
+	}
+	klog.V(4).Infof("end to load data from path: %s", p)
+
+}

@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package examples.greeter.api;
+option go_package = "github.com/efucloud/mock-runner/examples/helloWorld/apis;apis";
+
+service Greeter {
+  rpc Hello(HelloRequest) returns (HelloResponse);
+  rpc Script(HelloRequest) returns (HelloResponse);
+}
+
+message HelloRequest {
+  string message = 2;
+
+}
+message Nested {
+  string url = 1;
+  string title = 2;
+  repeated string snippets = 3;
+}
+message HelloResponse {
+  string message = 1;
+  int32 amount = 2;
+  int64 timestamp = 3;
+  string un = 4;
+  Nested nested = 5;
+}

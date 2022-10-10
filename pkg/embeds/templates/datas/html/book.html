@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Mock Runner</title>
+</head>
+<body onload="load()">
+<h1>📚书籍列表</h1>
+<div></div>
+<table id="list">
+</table>
+<script>
+    function load() {
+        var httpRequest = new XMLHttpRequest();
+        httpRequest.open("get", "/api/v1/books", true);
+        httpRequest.send();
+        httpRequest.onreadystatechange = function () {
+            if (httpRequest.readyState === 4 && httpRequest.status === 200) {
+                var data = JSON.parse(httpRequest.responseText);
+                console.log(data);
+                var html = "<tr><th>ID</th><th>书名</th><th>价格</th><th>库存</th></tr>";
+                for (var i = 0; i < data.length; i++) {
+                    html += "<tr>" + "<td>" + data[i].id + "</td>" + "<td>" + data[i].name + "</td>" + "<td>" + data[i].price + "</td>" + "<td>" + data[i].inventory + "</td>" + "</tr>"
+                }
+                document.getElementById("list").innerHTML = html;
+
+            }
+        }
+
+    }
+</script>
+</body>
+
+</html>

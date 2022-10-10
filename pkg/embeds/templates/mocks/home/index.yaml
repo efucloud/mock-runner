@@ -1,0 +1,21 @@
+version: v1
+kind: APIDefinition
+metadata:
+  name: 首页
+  labels:
+    module: html
+  annotations: {}
+  description: 首页
+spec:
+  protocol: http
+  method: get
+  path: /
+  cases:
+
+  - response:
+      simple:
+        code: 200
+        header:
+          Content-Type: text/html
+        body:
+          contentFromFile: html/index.html
