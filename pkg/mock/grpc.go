@@ -117,8 +117,8 @@ func (m *Server) GetMethod(name string) (*desc.MethodDescriptor, bool) {
 	}
 	return val.(*desc.MethodDescriptor), true
 }
-func (s *Server) loadProtos() {
-	p := path.Join(s.Path, ProtosPath)
+func (m *Server) loadProtos() {
+	p := path.Join(m.Path, ProtosPath)
 	klog.Infof("load grpc protos from path: %s", p)
 	filepath.Walk(p, func(path string, info fs.FileInfo, err error) error {
 		if err != nil {
@@ -153,9 +153,9 @@ func (s *Server) loadProtos() {
 				for _, method := range service.GetMethods() {
 					klog.V(4).Infof("method: %s, fullyQualifiedName: %s, input_type: %s, output_type: %s",
 						method.GetName(), method.GetFullyQualifiedName(), method.GetInputType().GetName(), method.GetOutputType().GetName())
-					s.lock.Lock()
-					s.GRPCMethods.Store(replaceLastDot(method.GetFullyQualifiedName()), method)
-					s.lock.Unlock()
+					m.lock.Lock()
+					m.GRPCMethods.Store(replaceLastDot(method.GetFullyQualifiedName()), method)
+					m.lock.Unlock()
 				}
 			}
 		}

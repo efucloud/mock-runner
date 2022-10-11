@@ -53,7 +53,7 @@ func (m *Server) loadMocks() {
 		default:
 			klog.Warningf("unsupported format: %s for file: %s", suffix, mockPath)
 		}
-		mockDef.DefaultValue()
+		mockDef.Default()
 		errs := mockDef.Validator()
 		if len(errs) > 0 {
 			klog.Errorf("%s validator failed, information: %s", mockPath, multierror.Append(err, errs...))
@@ -65,7 +65,9 @@ func (m *Server) loadMocks() {
 			// change protocol add to http server
 			mockDef.Spec.Protocol = definitions.ProtocolHTTP
 			m.loadHttp(mockPath, mockDef)
-		case definitions.ProtocolHTTP:
+		case definitions.ProtocolHTTP,
+			definitions.ProtocolWebSocket,
+			definitions.ProtocolSocketIO:
 			m.loadHttp(mockPath, mockDef)
 		default:
 			klog.Errorf("unknown protocol: %s for: %s", mockDef.Spec.Protocol, mockPath)

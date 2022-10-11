@@ -1,0 +1,27 @@
+version: v1
+kind: APIDefinition
+metadata:
+  name: websocket
+  labels:
+    module: websocket
+  annotations: { }
+  note: websocket wait client message
+  description: websocket
+spec:
+  protocol: websocket
+  method: get
+  path: /api/v1/websocket/wait
+  consumes:
+    - application/json
+  produces:
+    - application/json
+  socketConfig:
+    waitClientMessage: true
+  cases:
+    - response:
+        simple:
+          code: 200
+          header:
+            header1: values
+          body:
+            content: '{"token":"admin-token"}'

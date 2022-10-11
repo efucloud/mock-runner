@@ -20,11 +20,13 @@ import (
 	"github.com/efucloud/mock-runner/pkg/definitions"
 	restfulspec "github.com/emicklei/go-restful-openapi/v2"
 	"github.com/emicklei/go-restful/v3"
+	"github.com/gorilla/websocket"
 	"io/ioutil"
 	"k8s.io/klog/v2"
 	"net/http"
 	"path"
 	"strings"
+	"time"
 )
 
 type body struct {
@@ -36,6 +38,8 @@ type Message struct {
 	Code int    `json:"code" yaml:"code"`
 	Note string `json:"note" yaml:"note"`
 }
+
+var upgrader = websocket.Upgrader{}
 
 func (m *Server) startHttpServer(stopCh <-chan struct{}) {
 	err := m.httpServer.ListenAndServe()
@@ -69,7 +73,6 @@ func (m *Server) loadHttp(mockPath string, api definitions.MockDefinition) {
 		m.Apis[api.Unique()] = mockPath
 	}
 	m.Mocks[api.Unique()] = api
-	klog.V(4).Infof("add %s to definitions", api.Unique())
 	for k, v := range api.Labels {
 		m.Labels[k] = v
 	}
@@ -91,7 +94,7 @@ func (m *Server) loadHttp(mockPath string, api definitions.MockDefinition) {
 		klog.Errorf("not support method: %s for api: %s, path; %s", api.Spec.Method, api.Name, api.Spec.Path)
 	}
 	rb.Consumes(api.Spec.Consumes...).Produces(api.Spec.Produces...)
-	rb.Doc(api.Description).Metadata(restfulspec.KeyOpenAPITags, api.GetLabelKeys())
+	rb.Notes(api.Note).Doc(api.Description).Metadata(restfulspec.KeyOpenAPITags, api.GetLabelKeys())
 	for _, param := range api.Spec.Parameters {
 		switch param.Position {
 		case "query":
@@ -107,47 +110,123 @@ func (m *Server) loadHttp(mockPath string, api definitions.MockDefinition) {
 	if api.Spec.Method == http.MethodPatch || api.Spec.Method == http.MethodPost || api.Spec.Method == http.MethodPut {
 		rb.Reads(body{})
 	}
-	m.WebService.Route(rb.To(restful.RouteFunction(APIHandler(&api))))
-
+	m.WebService.Route(rb.To(restful.RouteFunction(DefinitionHandler(&api))))
 }
 
 type APIDefinitionHandler func(req *restful.Request, resp *restful.Response)
 
-func APIHandler(definition *definitions.MockDefinition) APIDefinitionHandler {
-	klog.V(4).Infof("%s name: %s", definition.Unique(), definition.Name)
-	return func(req *restful.Request, resp *restful.Response) {
-		klog.V(4).Infof("MockDefinition: %s, RequestURI: %s", definition.Unique(), req.Request.RequestURI)
-		data, _ := ioutil.ReadAll(req.Request.Body)
-
-		res, err := definition.GetMockResponse(definitions.Request{
-			Protocol:    definitions.ProtocolHTTP,
-			HttpRequest: req,
-			RequestBody: data,
-		})
-		if err == nil {
-			if res.Code < 17 {
-				switch res.Code {
-				case definitions.OK:
-					resp.WriteHeader(http.StatusOK)
-				case definitions.NotFound:
-					resp.WriteHeader(http.StatusNotFound)
-				case definitions.Internal:
-				default:
-					resp.WriteHeader(http.StatusInternalServerError)
+func DefinitionHandler(def *definitions.MockDefinition) APIDefinitionHandler {
+	klog.V(4).Infof("%s name: %s", def.Unique(), def.Name)
+	if def.Spec.Protocol == definitions.ProtocolHTTP {
+		return func(req *restful.Request, resp *restful.Response) {
+			klog.V(4).Infof("MockDefinition: %s, RequestURI: %s", def.Unique(), req.Request.RequestURI)
+			data, _ := ioutil.ReadAll(req.Request.Body)
+			res, err := def.GetMockResponse(definitions.Request{
+				Protocol:    definitions.ProtocolHTTP,
+				HttpRequest: req,
+				RequestBody: data,
+			})
+			if err == nil {
+				// grpc to rest
+				if res.Code < 17 {
+					switch res.Code {
+					case definitions.OK:
+						resp.WriteHeader(http.StatusOK)
+					case definitions.NotFound:
+						resp.WriteHeader(http.StatusNotFound)
+					case definitions.Internal:
+					default:
+						resp.WriteHeader(http.StatusInternalServerError)
+					}
+				} else {
+					resp.WriteHeader(res.Code)
+				}
+				_, _ = resp.Write(res.Body.Bytes())
+				for k, v := range res.Header {
+					resp.Header().Set(k, v)
 				}
 			} else {
-				resp.WriteHeader(res.Code)
-
+				resp.WriteHeader(http.StatusInternalServerError)
+				_, _ = resp.Write([]byte(err.Error()))
 			}
-			resp.Write(res.Body.Bytes())
-			for k, v := range res.Header {
-				resp.Header().Set(k, v)
-			}
-		} else {
-			resp.WriteHeader(http.StatusInternalServerError)
-			resp.Write([]byte(err.Error()))
 		}
-
+	} else if def.Spec.Protocol == definitions.ProtocolWebSocket {
+		return func(req *restful.Request, resp *restful.Response) {
+			klog.V(4).Infof("%s", def.Unique())
+			c, err := upgrader.Upgrade(resp.ResponseWriter, req.Request, nil)
+			if err != nil {
+				klog.Errorf("%s, websocket Upgrade failed, err: %s", def.Unique(), err.Error())
+				_ = resp.WriteError(http.StatusBadRequest, err)
+				return
+			}
+			defer c.Close()
+			if def.Spec.SocketConfig.WaitClientMessage {
+				for {
+					mt, message, err := c.ReadMessage()
+					if err != nil {
+						klog.Errorf("%s, err: %s", def.Unique(), err.Error())
+						return
+					}
+					klog.V(4).Infof("%s, message type: %d, message; %s", def.Unique(), mt, string(message))
+					res, err := def.GetMockResponse(definitions.Request{
+						Protocol:    definitions.ProtocolHTTP,
+						HttpRequest: req,
+						RequestBody: message,
+					})
+					if err != nil {
+						klog.Errorf("%s, err: %s", def.Unique(), err.Error())
+						return
+					}
+					err = c.WriteMessage(mt, res.Body.Bytes())
+					if err != nil {
+						klog.Errorf("%s, err: %s", def.Unique(), err.Error())
+						return
+					}
+				}
+			} else {
+				klog.V(4).Infof("%s, period: %s", def.Unique(), def.Spec.SocketConfig.Period.String())
+				tick := time.Tick(def.Spec.SocketConfig.Period)
+				for {
+					select {
+					case <-tick:
+						klog.V(4).Infof("%s, timestamp: %d, ready to send message", def.Unique(), time.Now().Unix())
+						res, err := def.GetMockResponse(definitions.Request{
+							Protocol:    definitions.ProtocolHTTP,
+							HttpRequest: req,
+						})
+						if err != nil {
+							klog.Errorf("%s, err: %s", def.Unique(), err.Error())
+							return
+						}
+						if def.Spec.SocketConfig.IsJson {
+							klog.V(4).Infof("%s response data is json format", def.Unique())
+							err = c.WriteJSON(res.Body.Bytes())
+							if err != nil {
+								klog.Errorf("%s, err: %s", def.Unique(), err.Error())
+								return
+							}
+						} else {
+							err = c.WriteMessage(websocket.TextMessage, res.Body.Bytes())
+							if err != nil {
+								klog.Errorf("%s, err: %s", def.Unique(), err.Error())
+								return
+							}
+						}
+					default:
+						continue
+					}
+				}
+			}
+		}
+	} else if def.Spec.Protocol == definitions.ProtocolSocketIO {
+		return func(req *restful.Request, resp *restful.Response) {
+			resp.WriteHeader(http.StatusInternalServerError)
+			_, _ = resp.Write([]byte("unsupported protocol:" + def.Spec.Protocol))
+		}
+	} else {
+		return func(req *restful.Request, resp *restful.Response) {
+			resp.WriteHeader(http.StatusInternalServerError)
+			_, _ = resp.Write([]byte("unsupported protocol:" + def.Spec.Protocol))
+		}
 	}
-
 }

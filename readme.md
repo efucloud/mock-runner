@@ -6,7 +6,7 @@ this is enterprise repo
 - [x] protocol: http
 - [x] protocol: grpc
 - [ ] protocol: dubbo
-- [ ] protocol: websocket
+- [x] protocol: websocket
 - [x] script: javascript
 
 - https://github.com/edisonwong520/go_telnet_dubbo

@@ -34,7 +34,7 @@ func (o MockDefinition) GetLabelKeys() (keys []string) {
 func (def *MockDefinition) Unique() string {
 	return fmt.Sprintf("protocol: %s, method: %s path: %s", def.Spec.Protocol, def.Spec.Method, def.Spec.Path)
 }
-func (def *MockDefinition) DefaultValue() {
+func (def *MockDefinition) Default() {
 	if len(def.Kind) == 0 {
 		def.Kind = Kind
 	}
@@ -44,13 +44,19 @@ func (def *MockDefinition) DefaultValue() {
 	if def.Spec == nil {
 		def.Spec = &MockDefinitionSpec{}
 	}
+	def.Spec.Protocol = strings.ToLower(def.Spec.Protocol)
 	if len(def.Spec.Protocol) == 0 {
 		def.Spec.Protocol = ProtocolHTTP
+	}
+	if def.Spec.Protocol == "ws" {
+		def.Spec.Protocol = ProtocolWebSocket
+	}
+	if def.Spec.Protocol == ProtocolWebSocket {
+		def.Spec.Method = http.MethodGet
 	}
 	if !strings.HasPrefix(def.Spec.Path, "/") {
 		def.Spec.Path = "/" + def.Spec.Path
 	}
-	def.Spec.Protocol = strings.ToLower(def.Spec.Protocol)
 	if def.Spec.Protocol == ProtocolGRPC {
 		def.Spec.Method = http.MethodPost
 	}

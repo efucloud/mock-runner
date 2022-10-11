@@ -24,14 +24,15 @@ import (
 	jsoniter "github.com/json-iterator/go"
 	"k8s.io/klog/v2"
 	"net/http"
+	"regexp"
 	"rogchap.com/v8go"
 	"strings"
 	"time"
 )
 
 type MockCondition struct {
-	Simple *SimpleCondition `json:"simple,omitempty" yaml:"simple,omitempty"  hcl:"simple,block"`
-	Script *ScriptCondition `json:"script,omitempty" yaml:"script,omitempty" hcl:"simple,block"`
+	Simple *SimpleCondition `json:"simple,omitempty" yaml:"simple,omitempty"`
+	Script *ScriptCondition `json:"script,omitempty" yaml:"script,omitempty"`
 }
 
 func (c MockCondition) Type() string {
@@ -90,29 +91,22 @@ func (c SimpleCondition) Pass(req Request) (ok bool) {
 	ok = true
 	for i := 0; i < len(c.Items); i++ {
 		item := c.Items[i]
-		if req.Protocol == ProtocolHTTP {
-			if strings.HasPrefix(item.ValueFrom, ValueFromPath) {
-				pathKey := strings.TrimSpace(item.ValueFrom[len(ValueFromPath):])
-				extractValue = req.HttpRequest.PathParameter(pathKey)
-			} else if strings.HasPrefix(item.ValueFrom, ValueFromQuery) {
-				pathKey := strings.TrimSpace(item.ValueFrom[len(ValueFromQuery):])
-				extractValue = req.HttpRequest.QueryParameter(pathKey)
-			} else if strings.HasPrefix(item.ValueFrom, ValueFromHeader) {
-				pathKey := strings.TrimSpace(item.ValueFrom[len(ValueFromHeader):])
-				extractValue = req.HttpRequest.HeaderParameter(pathKey)
-			} else if strings.HasPrefix(item.ValueFrom, ValueFromBody) {
-				pathKey := strings.TrimSpace(item.ValueFrom[len(ValueFromBody):])
-				extractValue, _ = req.GetValueFromRequestBody(req.RequestBody, pathKey)
-				klog.V(4).Infof("path: %s, extractValue: %s", pathKey, extractValue)
-			}
-		} else if req.Protocol == ProtocolGRPC {
-			if strings.HasPrefix(item.ValueFrom, ValueFromHeader) {
-				pathKey := strings.TrimSpace(item.ValueFrom[len(ValueFromHeader):])
-				extractValue = req.GrpcRequest.HeaderParameter(pathKey)
-			} else if strings.HasPrefix(item.ValueFrom, ValueFromBody) {
-				pathKey := strings.TrimSpace(item.ValueFrom[len(ValueFromBody):])
-				extractValue, _ = req.GetValueFromRequestBody(req.RequestBody, pathKey)
-			}
+		if strings.HasPrefix(item.ValueFrom, ValueFromPath) && len(item.ValueFrom) > len(ValueFromPath)+1 {
+			pathKey := strings.TrimSpace(item.ValueFrom[len(ValueFromPath):])
+			extractValue = req.HttpRequest.PathParameter(pathKey)
+		} else if strings.HasPrefix(item.ValueFrom, ValueFromQuery) && len(item.ValueFrom) > len(ValueFromQuery)+1 {
+			pathKey := strings.TrimSpace(item.ValueFrom[len(ValueFromQuery):])
+			extractValue = req.HttpRequest.QueryParameter(pathKey)
+		} else if strings.HasPrefix(item.ValueFrom, ValueFromHeader) && len(item.ValueFrom) > len(ValueFromHeader)+1 {
+			pathKey := strings.TrimSpace(item.ValueFrom[len(ValueFromHeader):])
+			extractValue = req.HttpRequest.HeaderParameter(pathKey)
+		} else if strings.HasPrefix(item.ValueFrom, ValueFromBody) && len(item.ValueFrom) > len(ValueFromBody)+1 {
+			pathKey := strings.TrimSpace(item.ValueFrom[len(ValueFromBody):])
+			extractValue, _ = req.GetValueFromRequestBody(req.RequestBody, pathKey)
+			klog.V(4).Infof("path: %s, extractValue: %s", pathKey, extractValue)
+		} else if strings.HasPrefix(item.ValueFrom, ValueFromBodyRegex) && len(item.ValueFrom) > len(ValueFromBodyRegex)+1 {
+			reg := regexp.MustCompile(strings.TrimSpace(item.ValueFrom[len(ValueFromBodyRegex):]))
+			extractValue = reg.FindAllString(string(req.RequestBody), -1)
 		}
 		result, err := c.validator(extractValue, item.Value, item.Operator)
 		if !result && err != nil {

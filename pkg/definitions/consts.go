@@ -25,6 +25,7 @@ const (
 	ValueFromQuery      = "$request.query."
 	ValueFromHeader     = "$request.header."
 	ValueFromBody       = "$request.body."
+	ValueFromBodyRegex  = "$request.bodyRegex."
 	ScriptJavaScript    = "javascript"
 	ScriptJS            = "js"
 	ScriptPython        = "python"
@@ -36,6 +37,8 @@ const (
 	MIME_X_WWW_FORM     = "application/x-www-form-urlencoded"
 	ProtocolHTTP        = "http"
 	ProtocolGRPC        = "grpc"
+	ProtocolWebSocket   = "websocket"
+	ProtocolSocketIO    = "socketio"
 	Kind                = "APIDefinition"
 	Version             = "v1"
 )

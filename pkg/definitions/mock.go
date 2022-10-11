@@ -21,34 +21,36 @@ type TypeMeta struct {
 	Kind    string `json:"kind" yaml:"kind" validate:"oneof=APIDefinition"`
 }
 type Metadata struct {
-	Name        string            `json:"name" yaml:"name" hcl:"name,label" validate:"required"`
-	Labels      map[string]string `json:"labels,omitempty" yaml:"labels,omitempty" hcl:"labels,optional"`
-	Annotations map[string]string `json:"annotations,omitempty" yaml:"annotations,omitempty" hcl:"annotations,optional"`
-	Description string            `json:"description,omitempty" yaml:"description,omitempty" hcl:"description,optional"`
-	Request     interface{}       `json:"request,omitempty" yaml:"request,omitempty" hcl:"request,optional"`
+	Name        string            `json:"name" yaml:"name"  validate:"required"`
+	Labels      map[string]string `json:"labels,omitempty" yaml:"labels,omitempty"`
+	Annotations map[string]string `json:"annotations,omitempty" yaml:"annotations,omitempty"`
+	Note        string            `json:"note" yaml:"note"`
+	Description string            `json:"description,omitempty" yaml:"description,omitempty"`
+	Request     interface{}       `json:"request,omitempty" yaml:"request,omitempty"`
 	// responses key is http status code
-	Responses map[int]interface{} `json:"responses,omitempty" yaml:"responses,omitempty" hcl:"responses,optional"`
+	Responses map[int]interface{} `json:"responses,omitempty" yaml:"responses,omitempty"`
 }
 type MockDefinition struct {
-	TypeMeta `json:",inline" yaml:",inline" hcl:"typeMeta,block"`
-	Metadata `json:"metadata" yaml:"metadata" hcl:"metadata,block"`
-	Spec     *MockDefinitionSpec `json:"spec" yaml:"spec" hcl:"spec,block" validate:"required"`
+	TypeMeta `json:",inline" yaml:",inline"`
+	Metadata `json:"metadata" yaml:"metadata"`
+	Spec     *MockDefinitionSpec `json:"spec" yaml:"spec"  validate:"required"`
 }
 
 type MockDefinitionSpec struct {
-	Protocol   string          `json:"protocol" yaml:"protocol"  validate:"oneof=http grpc mqtt websocket"`
-	Method     string          `json:"method" yaml:"method" validate:"required"`
-	Path       string          `json:"path" yaml:"path" validate:"required"`
-	Consumes   []string        `json:"consumes,omitempty" yaml:"consumes,omitempty" hcl:"consumes,optional"`
-	Produces   []string        `json:"produces,omitempty" yaml:"produces,omitempty" hcl:"produces,optional"`
-	Parameters []MockParameter `json:"parameters,omitempty" yaml:"parameters,omitempty" hcl:"parameters,optional"`
-	Cases      []*MockCase     `json:"cases" yaml:"cases" validate:"required" hcl:"cases,block"`
+	Protocol     string          `json:"protocol" yaml:"protocol"  validate:"oneof=http grpc websocket socketio"`
+	Method       string          `json:"method" yaml:"method" validate:"required"`
+	Path         string          `json:"path" yaml:"path" validate:"required"`
+	Consumes     []string        `json:"consumes,omitempty" yaml:"consumes,omitempty"`
+	Produces     []string        `json:"produces,omitempty" yaml:"produces,omitempty"`
+	Parameters   []MockParameter `json:"parameters,omitempty" yaml:"parameters,omitempty"`
+	Cases        []*MockCase     `json:"cases" yaml:"cases" validate:"required"`
+	SocketConfig *SocketConfig   `json:"socketConfig,omitempty" yaml:"socketConfig,omitempty"`
 }
 type MockParameter struct {
 	Position     string      `json:"position" yaml:"position"  validate:"oneof=query path head"`
 	Name         string      `json:"name,omitempty" yaml:"name" validate:"required"`
 	Description  string      `json:"description,omitempty" yaml:"description" validate:"required"`
-	DefaultValue interface{} `json:"defaultValue,omitempty" yaml:"defaultValue,omitempty" hcl:"defaultValue,optional"`
+	DefaultValue interface{} `json:"defaultValue,omitempty" yaml:"defaultValue,omitempty"`
 	Type         string      `json:"type,omitempty" yaml:"type" validate:"oneof=string number bool"`
 	Required     bool        `json:"required,omitempty" yaml:"required" hcl:"required"`
 }
