@@ -17,39 +17,35 @@ limitations under the License.
 package definitions
 
 import (
-	"errors"
-	"fmt"
-	"github.com/efucloud/mock-runner/pkg/embeds"
-	"k8s.io/klog/v2"
-	"net/http"
-	"time"
-
-	"context"
 	"encoding/json"
+	"fmt"
 	"github.com/efucloud/mock-runner/pkg/config"
 	"github.com/golang/protobuf/jsonpb"
 	"github.com/hashicorp/go-multierror"
 	"github.com/jhump/protoreflect/dynamic"
 	jsoniter "github.com/json-iterator/go"
-	"rogchap.com/v8go"
+	"k8s.io/klog/v2"
+	"net/http"
 )
 
-func (o MockDefinition) GetMockResponse(req Request) (res Response, err error) {
-	for _, c := range o.Spec.Cases {
-		res, err = c.getResponse(req)
-		if err == nil {
-			return res, err
-		}
+type MockResponse struct {
+	Simple *SimpleResponse `json:"simple,omitempty" yaml:"simple,omitempty"`
+	Script *ScriptResponse `json:"script,omitempty" yaml:"script,omitempty"`
+}
+
+func (c *MockResponse) Type() string {
+	if c.Simple != nil {
+		return ResponseTypeSimple
 	}
-	if err != nil {
-		if o.Spec.Protocol == ProtocolHTTP {
-			res.Code = http.StatusNotFound
-		} else if o.Spec.Protocol == ProtocolGRPC {
-			res.Code = NotFound
-		}
-		err = errors.New("mock definition no case condition match for request")
+	return ResponseTypeScript
+}
+func (c MockResponse) generate(req Request) (res Response, err error) {
+	if c.Type() == ResponseTypeSimple {
+		return c.Simple.getResponse(req)
+	} else if c.Type() == ResponseTypeScript {
+		return c.Script.getResponse(req)
 	}
-	return res, err
+	return
 }
 
 type SimpleResponse struct {
@@ -109,18 +105,29 @@ func (c SimpleResponse) getResponse(req Request) (response Response, err error) 
 }
 
 type ScriptResponse struct {
-	Lang             string   `json:"lang,omitempty" yaml:"lang,omitempty" hcl:"lang"`
-	ExternalPackages []string `json:"externalPackages" yaml:"externalPackages"`
-	Content          string   `json:"content,omitempty" yaml:"content,omitempty" hcl:"content"`
-	ContentFromFile  string   `json:"contentFromFile,omitempty" yaml:"contentFromFile,omitempty" hcl:"contentFromFile"`
+	Lang             string            `json:"lang,omitempty" yaml:"lang,omitempty" hcl:"lang"`
+	RequireModules   []string          `json:"requireModules,omitempty" yaml:"requireModules,omitempty"`
+	RequireMockDatas map[string]string `json:"requireMockDatas" yaml:"requireMockDatas"`
+	Content          string            `json:"content,omitempty" yaml:"content,omitempty" hcl:"content"`
+	ContentFromFile  string            `json:"contentFromFile,omitempty" yaml:"contentFromFile,omitempty" hcl:"contentFromFile"`
 }
 
 func (c ScriptResponse) Type() string {
 	return ResponseTypeScript
 }
 func (c ScriptResponse) getResponse(req Request) (response Response, err error) {
+	if len(c.ContentFromFile) > 0 {
+		if data, ok := config.MockData.Load(c.ContentFromFile); ok {
+			c.Content = data.(string)
+		} else {
+			err = fmt.Errorf("can't get response body from: %s", c.ContentFromFile)
+		}
+	}
+	if err != nil {
+		return response, err
+	}
 	if c.Lang == ScriptJavaScript || c.Lang == ScriptJS {
-		response, err = c.javascriptGenerateResponse(req)
+		response, err = c.javaScriptGenerateResponse(req)
 	} else {
 		err = fmt.Errorf("unsupport script: %s", c.Lang)
 	}
@@ -134,11 +141,8 @@ type temp struct {
 	Trailer map[string]string `json:"trailer" yaml:"trailer"`
 }
 
-func (s *ScriptResponse) javascriptGenerateResponse(req Request) (response Response, err error) {
-	vm := v8go.NewContext()
-	if err != nil {
-		return response, err
-	}
+func (s *ScriptResponse) javaScriptGenerateResponse(req Request) (response Response, err error) {
+
 	request := make(map[string]interface{})
 	cookie := make(map[string]http.Cookie)
 	var body interface{}
@@ -158,41 +162,25 @@ func (s *ScriptResponse) javascriptGenerateResponse(req Request) (response Respo
 		request["header"] = req.GrpcRequest.Header
 		request["url"] = req.GrpcRequest.Path
 	}
-	requestRaw, err := jsoniter.MarshalToString(request)
+	vm := NewJavaScriptVM()
+	vm.script = s.Content
+	vm.AddObject("request", request)
+	value, err := vm.Exec()
 	if err != nil {
+		klog.Errorf("javascript exec failed for: %s , err: %s", req.Name(), err.Error())
 		return response, err
 	}
-	c, _cancel := context.WithTimeout(context.TODO(), 20*time.Second)
-	defer _cancel()
-	_, err = runScript("ScriptResponse: add request", c, vm, fmt.Sprintf("const request = %s", requestRaw))
+	vm.jsRuntime.ClearInterrupt()
+	obj := value.ToObject(vm.jsRuntime)
+	data, err := obj.MarshalJSON()
 	if err != nil {
-		return response, err
-	}
-	if mockjs := embeds.GetMockJs(); len(mockjs) > 0 {
-		klog.V(4).Infof("will add mock.js")
-		_, err = runScript("ScriptResponse: add mock.js", c, vm, fmt.Sprintf("%s", embeds.GetMockJs()))
-		if err != nil {
-			return response, err
-		}
-	}
-
-	if len(s.ContentFromFile) > 0 {
-		if d, ok := config.MockData.Load(s.ContentFromFile); ok {
-			s.Content = d.(string)
-		}
-	}
-	value, err := runScript("ScriptResponse: run", c, vm, s.Content)
-	if err != nil {
-		return response, err
-	}
-	responseRaw, err := value.MarshalJSON()
-	if err != nil {
+		klog.Errorf("MarshalJSON failed for: %s , err: %s", req.Name(), err.Error())
 		return response, err
 	}
 	var t temp
-	err = jsoniter.Unmarshal(responseRaw, &t)
+	err = jsoniter.Unmarshal(data, &t)
 	if err != nil {
-		klog.Error(err)
+		klog.Errorf("Unmarshal failed for: %s , err: %s", req.Name(), err.Error())
 		return response, err
 	} else {
 		response.Code = t.Code
@@ -200,12 +188,15 @@ func (s *ScriptResponse) javascriptGenerateResponse(req Request) (response Respo
 		response.Trailer = t.Trailer
 		var body []byte
 		body, err = json.Marshal(t.Body)
-
+		if err != nil {
+			klog.Errorf("Marshal failed for: %s, err: %s", req.Name(), err.Error())
+		}
 		if req.Protocol == ProtocolHTTP {
 			if err == nil {
 				response.SetResponseBody(body)
 			} else {
 				response.Code = http.StatusInternalServerError
+
 				response.SetResponseBody([]byte(err.Error()))
 			}
 

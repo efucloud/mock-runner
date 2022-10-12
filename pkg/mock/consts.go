@@ -17,8 +17,10 @@ limitations under the License.
 package mock
 
 const (
-	MocksPath  = "mocks"
-	DataPath   = "datas"
-	ProtosPath = "protos"
-	StaticPath = "static"
+	MocksPath      = "mocks"
+	DataPath       = "datas"
+	ProtosPath     = "protos"
+	StaticsPath    = "statics"
+	SchemasPath    = "schemas"
+	JavaScriptPath = "javascript-modules"
 )

@@ -21,7 +21,6 @@ import (
 	"io/fs"
 	"k8s.io/klog/v2"
 	"net/http"
-	"sync"
 )
 
 //go:embed templates
@@ -29,9 +28,6 @@ var ProjectTemplate embed.FS
 
 //go:embed swagger
 var staticFiles embed.FS
-
-//go:embed mock.js
-var MockJs embed.FS
 
 func StaticFileSystem() http.FileSystem {
 
@@ -42,17 +38,4 @@ func StaticFileSystem() http.FileSystem {
 	return http.FS(fsys)
 }
 
-var on sync.Once
-var mockData string
 
-func GetMockJs() string {
-	on.Do(func() {
-		data, err := MockJs.ReadFile("mock.js")
-		if err != nil {
-			klog.Errorf("read mock.js failed, err: %s", err.Error())
-			mockData = ""
-		}
-		mockData = string(data)
-	})
-	return mockData
-}

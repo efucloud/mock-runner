@@ -16,12 +16,15 @@ limitations under the License.
 
 package definitions
 
+import "regexp"
+
 const (
 	ResponseTypeSimple  = "simple"
 	ResponseTypeScript  = "script"
 	ConditionTypeSimple = "simple"
 	ConditionTypeScript = "script"
 	ValueFromPath       = "$request.path."
+	ValueFromPathRegex  = "$request.pathRegex."
 	ValueFromQuery      = "$request.query."
 	ValueFromHeader     = "$request.header."
 	ValueFromBody       = "$request.body."
@@ -42,6 +45,12 @@ const (
 	Kind                = "APIDefinition"
 	Version             = "v1"
 )
+
+var (
+	AutoImportMockData = regexp.MustCompile(`// mock runner import data: (\w+):(\w+)`)
+	AutoImportModule   = regexp.MustCompile(`// mock runner import module: (\w+.js?)`)
+)
+
 const (
 	// OK is returned on success.
 	OK = 0

@@ -19,5 +19,6 @@ package config
 import "sync"
 
 var (
-	MockData = &sync.Map{}
+	MockData    = &sync.Map{}
+	JavaScripts = &sync.Map{}
 )

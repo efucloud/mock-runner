@@ -154,6 +154,7 @@ func (m *Server) startWatcher(stopCh <-chan struct{}) {
 
 func (m *Server) load() {
 	m.loadDatas()
+	m.loadJavaScripts()
 	m.loadProtos()
 	m.loadStatic()
 	m.loadMocks()
@@ -199,13 +200,27 @@ func (m *Server) enrichSwaggerObject(swo *spec.Swagger) {
 
 func (m *Server) loadDatas() {
 	p := path.Join(m.Path, DataPath)
-	klog.V(4).Infof("ready to load data from path: %s", p)
+	klog.V(4).Infof("ready to load mock data from path: %s", p)
 	datas := utils.LoadDirFileData(p)
 	for k, v := range datas {
 		config.MockData.Store(k, string(v))
 		// for windows
 		config.MockData.Store(strings.ReplaceAll(k, "\\", "/"), string(v))
 	}
-	klog.V(4).Infof("end to load data from path: %s", p)
+	klog.V(4).Infof("end to load mock data from path: %s", p)
+
+}
+
+func (m *Server) loadJavaScripts() {
+	p := path.Join(m.Path, JavaScriptPath)
+	klog.V(4).Infof("ready to load javascript data from path: %s", p)
+	datas := utils.LoadDirFileData(p)
+	for k, v := range datas {
+		if strings.HasSuffix(k, ".js") || strings.HasSuffix(k, ".js.map") {
+			k = strings.ReplaceAll(k, "\\", "/")
+			config.JavaScripts.Store(k, string(v))
+		}
+	}
+	klog.V(4).Infof("end to load javascript data from path: %s", p)
 
 }

@@ -17,17 +17,12 @@ limitations under the License.
 package definitions
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/efucloud/mock-runner/pkg/config"
-	jsoniter "github.com/json-iterator/go"
 	"k8s.io/klog/v2"
 	"net/http"
 	"regexp"
-	"rogchap.com/v8go"
 	"strings"
-	"time"
 )
 
 type MockCondition struct {
@@ -91,7 +86,14 @@ func (c SimpleCondition) Pass(req Request) (ok bool) {
 	ok = true
 	for i := 0; i < len(c.Items); i++ {
 		item := c.Items[i]
-		if strings.HasPrefix(item.ValueFrom, ValueFromPath) && len(item.ValueFrom) > len(ValueFromPath)+1 {
+		if strings.HasPrefix(item.ValueFrom, ValueFromPathRegex) && len(item.ValueFrom) > len(ValueFromPathRegex)+1 {
+			reg := regexp.MustCompile(strings.TrimSpace(item.ValueFrom[len(ValueFromPathRegex):]))
+			if req.Protocol == ProtocolGRPC {
+				extractValue = reg.FindString(req.GrpcRequest.Path)
+			} else {
+				extractValue = reg.FindString(req.HttpRequest.Request.URL.String())
+			}
+		} else if strings.HasPrefix(item.ValueFrom, ValueFromPath) && len(item.ValueFrom) > len(ValueFromPath)+1 {
 			pathKey := strings.TrimSpace(item.ValueFrom[len(ValueFromPath):])
 			extractValue = req.HttpRequest.PathParameter(pathKey)
 		} else if strings.HasPrefix(item.ValueFrom, ValueFromQuery) && len(item.ValueFrom) > len(ValueFromQuery)+1 {
@@ -139,10 +141,11 @@ func (c SimpleCondition) validator(value, extractValue interface{}, operator str
 }
 
 type ScriptCondition struct {
-	Lang             string   `json:"lang,omitempty" yaml:"lang"`
-	Content          string   `json:"content,omitempty" yaml:"content,omitempty" hcl:"content"`
-	ExternalPackages []string `json:"externalPackages" yaml:"externalPackages"`
-	ContentFromFile  string   `json:"contentFromFile,omitempty" yaml:"contentFromFile,omitempty" hcl:"contentFromFile"`
+	Lang             string            `json:"lang,omitempty" yaml:"lang"`
+	Content          string            `json:"content,omitempty" yaml:"content,omitempty" hcl:"content"`
+	RequireModules   []string          `json:"requireModules,omitempty" yaml:"requireModules,omitempty"`
+	RequireMockDatas map[string]string `json:"requireMockDatas,omitempty" yaml:"requireMockDatas,omitempty"`
+	ContentFromFile  string            `json:"contentFromFile,omitempty" yaml:"contentFromFile,omitempty" hcl:"contentFromFile"`
 }
 
 func (c ScriptCondition) IsCaseCondition() bool {
@@ -154,7 +157,7 @@ func (c ScriptCondition) Type() string {
 func (c ScriptCondition) Pass(req Request) bool {
 	switch c.Lang {
 	case ScriptJavaScript, ScriptJS:
-		return c.javascriptGenerateResult(req)
+		return c.javaScriptGenerateResult(req)
 	case ScriptPython:
 	case ScriptLua:
 	default:
@@ -165,15 +168,13 @@ func (c ScriptCondition) Pass(req Request) bool {
 	return true
 }
 
-func (s *ScriptCondition) javascriptGenerateResult(req Request) (ok bool) {
-	vm := v8go.NewContext()
+func (s *ScriptCondition) javaScriptGenerateResult(req Request) (ok bool) {
 	var (
 		err  error
 		body interface{}
 	)
 	request := make(map[string]interface{})
 	cookie := make(map[string]http.Cookie)
-
 	if e := json.Unmarshal(req.RequestBody, &body); e == nil {
 		request["body"] = body
 	}
@@ -190,31 +191,15 @@ func (s *ScriptCondition) javascriptGenerateResult(req Request) (ok bool) {
 		request["header"] = req.GrpcRequest.Header
 		request["url"] = req.GrpcRequest.Path
 	}
-	requestRaw, err := jsoniter.MarshalToString(request)
+	vm := NewJavaScriptVM()
+	vm.script = s.Content
+	vm.AddObject("request", request)
+	value, err := vm.Exec()
 	if err != nil {
-		klog.Errorf("json marshal request failed, err: %s", err.Error())
-		return ok
+		klog.Errorf("javascript exec failed for: %s , err: %s", err.Error(), req.Name())
+		return false
 	}
-	c, _cancel := context.WithTimeout(context.TODO(), 20*time.Second)
-	defer _cancel()
-	_, err = runScript("ScriptCondition: add request", c, vm, fmt.Sprintf("const request = %s", requestRaw))
-	if err != nil {
-		klog.Errorf("run javascript failed, err: %s", err.Error())
 
-		return ok
-	}
-	c2, _cancel2 := context.WithTimeout(context.TODO(), 20*time.Second)
-	defer _cancel2()
-	if len(s.ContentFromFile) > 0 {
-		if d, ok := config.MockData.Load(s.ContentFromFile); ok {
-			s.Content = d.(string)
-		}
-	}
-	value, err := runScript("ScriptCondition: run", c2, vm, s.Content)
-	if err != nil {
-		klog.Errorf("run javascript failed, err: %s", err.Error())
-		return ok
-	}
 	result := strings.ToLower(value.String())
 	if result == "true" || result == "1" || result == "t" {
 		return true

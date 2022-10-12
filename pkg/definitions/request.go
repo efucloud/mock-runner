@@ -18,6 +18,7 @@ package definitions
 
 import (
 	"encoding/json"
+	"fmt"
 	"github.com/emicklei/go-restful/v3"
 	"github.com/golang/protobuf/proto"
 	"github.com/jhump/protoreflect/desc"
@@ -43,6 +44,16 @@ type Request struct {
 	//request body
 	RequestBody []byte
 }
+
+func (req *Request) Name() (name string) {
+	if ProtocolGRPC == req.Protocol {
+		name = fmt.Sprintf("Protocol: %s, Path: %s", req.Protocol, req.GrpcRequest.Path)
+	} else {
+		name = fmt.Sprintf("Protocol: %s, Path: %s", req.Protocol, req.HttpRequest.Request.RequestURI)
+	}
+	return name
+}
+
 type GrpcRequest struct {
 	Method string            `json:"method"`
 	Host   string            `json:"host"`
