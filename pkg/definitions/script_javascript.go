@@ -43,13 +43,11 @@ func NewJavaScriptVM() *JavaScriptVM {
 		klog.Errorf("JavaScriptVM add console function failed, can't console log for javascript, err: %s",
 			err.Error())
 	}
-	registry := require.NewRegistryWithLoader(func(path string) ([]byte, error) {
-		if strings.HasPrefix(path, "node_modules/") {
-			path = path[len("node_modules/"):]
-		}
+	//todo node modules for mysqljs
+	registry := require.NewRegistry(require.WithLoader(func(path string) ([]byte, error) {
 		klog.V(4).Infof("try to load javascript module: %s", path)
-		if !strings.HasSuffix(path, ".js") {
-			path = path + ".js"
+		if strings.HasPrefix(path, "node_modules") {
+			return nil, nil
 		}
 		data, exist := config.JavaScripts.Load(path)
 		if !exist {
@@ -57,7 +55,7 @@ func NewJavaScriptVM() *JavaScriptVM {
 		}
 		klog.V(4).Infof("load javascript module: %s success", path)
 		return []byte(data.(string)), nil
-	})
+	}), require.WithGlobalFolders())
 	registry.Enable(rt)
 	jsVM := &JavaScriptVM{
 		jsRuntime: rt,
@@ -71,6 +69,8 @@ func (jsVM *JavaScriptVM) Exec() (goja.Value, error) {
 	return jsVM.jsRuntime.RunString(jsVM.script)
 }
 
-func log(call goja.FunctionCall) {
-	klog.Info("javascript: ", call.Arguments)
+func log(call goja.FunctionCall) goja.Value {
+	str := call.Argument(0)
+	klog.Info("javascript log: " + str.String())
+	return str
 }
