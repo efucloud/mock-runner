@@ -19,6 +19,7 @@ package definitions
 import (
 	"errors"
 	"fmt"
+	"github.com/efucloud/mock-runner/pkg/config"
 	"github.com/go-playground/validator/v10"
 	"net/http"
 	"strings"
@@ -46,14 +47,16 @@ type MockDefinition struct {
 }
 
 type MockDefinitionSpec struct {
-	Protocol     string          `json:"protocol" yaml:"protocol"  validate:"oneof=http grpc websocket socketio"`
-	Method       string          `json:"method" yaml:"method" validate:"required"`
-	Path         string          `json:"path" yaml:"path" validate:"required"`
-	Consumes     []string        `json:"consumes,omitempty" yaml:"consumes,omitempty"`
-	Produces     []string        `json:"produces,omitempty" yaml:"produces,omitempty"`
-	Parameters   []MockParameter `json:"parameters,omitempty" yaml:"parameters,omitempty"`
-	Cases        []*MockCase     `json:"cases" yaml:"cases" validate:"required"`
-	SocketConfig *SocketConfig   `json:"socketConfig,omitempty" yaml:"socketConfig,omitempty"`
+	Protocol     string                  `json:"protocol" yaml:"protocol"  validate:"oneof=http grpc websocket socketio"`
+	Method       string                  `json:"method" yaml:"method" validate:"required"`
+	Request      *RequestDef             `json:"request" yaml:"request"`
+	Responses    map[string]*ResponseDef `json:"responses" yaml:"responses"`
+	Path         string                  `json:"path" yaml:"path" validate:"required"`
+	Consumes     []string                `json:"consumes,omitempty" yaml:"consumes,omitempty"`
+	Produces     []string                `json:"produces,omitempty" yaml:"produces,omitempty"`
+	Parameters   []MockParameter         `json:"parameters,omitempty" yaml:"parameters,omitempty"`
+	Cases        []*MockCase             `json:"cases" yaml:"cases" validate:"required"`
+	SocketConfig *SocketConfig           `json:"socketConfig,omitempty" yaml:"socketConfig,omitempty"`
 }
 type MockParameter struct {
 	Position     string      `json:"position" yaml:"position"  validate:"oneof=query path head"`
@@ -61,11 +64,14 @@ type MockParameter struct {
 	Description  string      `json:"description,omitempty" yaml:"description" validate:"required"`
 	DefaultValue interface{} `json:"defaultValue,omitempty" yaml:"defaultValue,omitempty"`
 	Type         string      `json:"type,omitempty" yaml:"type" validate:"oneof=string number bool"`
-	Required     bool        `json:"required,omitempty" yaml:"required" hcl:"required"`
+	Required     bool        `json:"required,omitempty" yaml:"required"`
 }
 type MockCase struct {
-	Condition *MockCondition `json:"condition,omitempty" json:"condition,omitempty"`
-	Response  *MockResponse  `json:"response" yaml:"response"`
+	Name        string         `json:"name" yaml:"name" validate:"required"`
+	Condition   *MockCondition `json:"condition,omitempty" json:"condition,omitempty"`
+	Response    *MockResponse  `json:"response" yaml:"response"`
+	PreProcess  string         `json:"preProcess,omitempty" yaml:"preProcess,omitempty"`
+	PostProcess string         `json:"postProcess,omitempty" yaml:"postProcess,omitempty"`
 }
 type SocketConfig struct {
 	// 周期发送时的间隔
@@ -218,6 +224,12 @@ func (def *MockDefinition) Validator() (errs []error) {
 }
 
 func (mc MockCase) getResponse(req Request) (res Response, err error) {
+	if len(mc.PreProcess) > 0 {
+		err = mc.preProcess(req)
+		if err != nil {
+			return res, err
+		}
+	}
 	if mc.Condition == nil || mc.Condition.Pass(req) ||
 		(mc.Condition.Simple == nil && mc.Condition.Script == nil) {
 		if mc.Response != nil {
@@ -228,5 +240,26 @@ func (mc MockCase) getResponse(req Request) (res Response, err error) {
 	} else {
 		err = errors.New("condition is not pass")
 	}
+	// need to preprocess response data before return to client
+	// modify data, encrypt data  ...
+	if len(mc.PostProcess) > 0 {
+		res, err = mc.postProcess(req, res)
+	}
 	return
+}
+func (mc MockCase) postProcess(req Request, response Response) (res Response, err error) {
+	if data, ok := config.MockData.Load(mc.PostProcess); ok {
+		err = postProcess(data.(string), req, &response)
+	} else {
+		err = fmt.Errorf("can't get script: %s for case: %s", mc.PostProcess, mc.Name)
+	}
+	return res, err
+}
+func (mc MockCase) preProcess(req Request) (err error) {
+	if data, ok := config.MockData.Load(mc.PreProcess); ok {
+		err = preProcess(data.(string), req)
+	} else {
+		err = fmt.Errorf("can't get script: %s for case: %s", mc.PreProcess, mc.Name)
+	}
+	return err
 }

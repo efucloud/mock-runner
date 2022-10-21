@@ -36,13 +36,15 @@ type Message interface {
 	Bytes() []byte
 }
 
-// Request defines the request structure
+// Request request data
 type Request struct {
-	Protocol    string
-	HttpRequest *restful.Request
+	Protocol    string           `json:"protocol" yaml:"protocol"`
+	HttpRequest *restful.Request `json:"-" yaml:"-"`
 	GrpcRequest GrpcRequest
 	//request body
 	RequestBody []byte
+	// 额外数据，比如对请求数据解密提取数据内容可以放到该处
+	ExternalData map[string]interface{}
 }
 
 func (req *Request) Name() (name string) {

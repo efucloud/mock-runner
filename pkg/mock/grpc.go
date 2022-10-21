@@ -37,6 +37,7 @@ import (
 )
 
 func (m *Server) startGrpcServer(stopCh <-chan struct{}) {
+	klog.Infof("will start grpc mock sever, port: %d", m.Port+2)
 	m.grpcServer = grpc.NewServer(grpc.UnknownServiceHandler(m.handleStream))
 	listener, err := net.Listen("tcp", fmt.Sprintf(":%d", m.Port+2))
 	if err != nil {

@@ -60,8 +60,8 @@ var _ CaseCondition = SimpleCondition{}
 var _ CaseCondition = ScriptCondition{}
 
 type SimpleCondition struct {
-	LogicAnd bool          `json:"logicAnd,omitempty" yaml:"logicAnd" hcl:"logicAnd"`
-	Items    []*AssertItem `json:"items,omitempty" yaml:"items" hcl:"items"`
+	LogicAnd bool          `json:"logicAnd,omitempty" yaml:"logicAnd"`
+	Items    []*AssertItem `json:"items,omitempty" yaml:"items"`
 }
 type AssertItem struct {
 	ValueFrom string      `json:"valueFrom,omitempty" yaml:"valueFrom" validate:"required"`
@@ -102,13 +102,23 @@ func (c SimpleCondition) Pass(req Request) (ok bool) {
 		} else if strings.HasPrefix(item.ValueFrom, ValueFromHeader) && len(item.ValueFrom) > len(ValueFromHeader)+1 {
 			pathKey := strings.TrimSpace(item.ValueFrom[len(ValueFromHeader):])
 			extractValue = req.HttpRequest.HeaderParameter(pathKey)
-		} else if strings.HasPrefix(item.ValueFrom, ValueFromBody) && len(item.ValueFrom) > len(ValueFromBody)+1 {
-			pathKey := strings.TrimSpace(item.ValueFrom[len(ValueFromBody):])
-			extractValue, _ = req.GetValueFromRequestBody(req.RequestBody, pathKey)
+		} else if strings.HasPrefix(item.ValueFrom, ValueFromBody) {
+			var pathKey string
+			if len(item.ValueFrom) > len(ValueFromBody)+1 {
+				pathKey = strings.TrimSpace(item.ValueFrom[len(ValueFromBody):])
+				extractValue, _ = req.GetValueFromRequestBody(req.RequestBody, pathKey)
+			} else if len(item.ValueFrom) == len(ValueFromBody) {
+				extractValue = string(req.RequestBody)
+			}
 			klog.V(4).Infof("path: %s, extractValue: %s", pathKey, extractValue)
 		} else if strings.HasPrefix(item.ValueFrom, ValueFromBodyRegex) && len(item.ValueFrom) > len(ValueFromBodyRegex)+1 {
 			reg := regexp.MustCompile(strings.TrimSpace(item.ValueFrom[len(ValueFromBodyRegex):]))
 			extractValue = reg.FindAllString(string(req.RequestBody), -1)
+		} else if strings.HasPrefix(item.ValueFrom, ValueFromExternalData) && len(item.ValueFrom) > len(ValueFromExternalData)+1 {
+			key := strings.TrimSpace(item.ValueFrom[len(ValueFromExternalData):])
+			if v, ex := req.ExternalData[key]; ex {
+				extractValue = v
+			}
 		}
 		result, err := c.validator(extractValue, item.Value, item.Operator)
 		if !result && err != nil {
@@ -142,10 +152,10 @@ func (c SimpleCondition) validator(value, extractValue interface{}, operator str
 
 type ScriptCondition struct {
 	Lang             string            `json:"lang,omitempty" yaml:"lang"`
-	Content          string            `json:"content,omitempty" yaml:"content,omitempty" hcl:"content"`
+	Content          string            `json:"content,omitempty" yaml:"content,omitempty"`
 	RequireModules   []string          `json:"requireModules,omitempty" yaml:"requireModules,omitempty"`
 	RequireMockDatas map[string]string `json:"requireMockDatas,omitempty" yaml:"requireMockDatas,omitempty"`
-	ContentFromFile  string            `json:"contentFromFile,omitempty" yaml:"contentFromFile,omitempty" hcl:"contentFromFile"`
+	ContentFromFile  string            `json:"contentFromFile,omitempty" yaml:"contentFromFile,omitempty"`
 }
 
 func (c ScriptCondition) IsCaseCondition() bool {
@@ -178,6 +188,7 @@ func (s *ScriptCondition) javaScriptGenerateResult(req Request) (ok bool) {
 	if e := json.Unmarshal(req.RequestBody, &body); e == nil {
 		request["body"] = body
 	}
+	request["externalData"] = req.ExternalData
 	if req.Protocol == ProtocolHTTP {
 		request["header"] = req.HttpRequest.Request.Header
 		request["url"] = req.HttpRequest.Request.URL

@@ -39,20 +39,21 @@ import (
 )
 
 type Server struct {
-	Port          int
-	Path          string
-	lock          sync.Mutex
-	Container     *restful.Container
-	StaticHandler http.Handler
-	WebService    *restful.WebService
-	httpServer    *http.Server
-	grpcServer    *grpc.Server
-	watcher       *fsnotify.Watcher
-	GRPCMethods   sync.Map
-	Apis          map[string]string
-	Labels        map[string]string
-	Running       bool
-	Mocks         map[string]definitions.MockDefinition
+	Port           int
+	Path           string
+	lock           sync.Mutex
+	Container      *restful.Container
+	adminContainer *restful.Container
+	StaticHandler  http.Handler
+	WebService     *restful.WebService
+	httpServer     *http.Server
+	adminServer    *http.Server
+	grpcServer     *grpc.Server
+	watcher        *fsnotify.Watcher
+	GRPCMethods    sync.Map
+	Apis           map[string]string
+	Labels         map[string]string
+	Mocks          map[string]definitions.MockDefinition
 }
 
 func NewServer(p string, port int, watch bool) *Server {
@@ -60,6 +61,7 @@ func NewServer(p string, port int, watch bool) *Server {
 		Port: port,
 		Path: p,
 	}
+
 	if watch {
 		klog.Infof("app will watch file change and reload")
 		s.watcher, _ = fsnotify.NewWatcher()
@@ -72,8 +74,8 @@ func (m *Server) reset() {
 	m.Apis = make(map[string]string)
 	m.Labels = make(map[string]string)
 	// watcher will recreate when reload
-	if m.watcher != nil && m.Running {
-		m.watcher.Close()
+	if m.watcher != nil {
+		_ = m.watcher.Close()
 		m.watcher, _ = fsnotify.NewWatcher()
 	}
 	if m.httpServer != nil {
@@ -100,13 +102,20 @@ func (m *Server) reset() {
 		Container:      m.Container}
 	m.Container.Filter(cors.Filter)
 	m.WebService = new(restful.WebService)
-	klog.Infof("will start http mock sever, port: %d", m.Port+1)
 	m.httpServer = new(http.Server)
 	m.httpServer.Addr = fmt.Sprintf(":%d", m.Port+1)
 	m.httpServer.Handler = m.Container
 	klog.V(4).Infof("server reset success")
 }
 func (m *Server) Start(stopCh <-chan struct{}) {
+	m.adminServer = new(http.Server)
+	m.adminServer.Addr = fmt.Sprintf(":%d", m.Port)
+	m.adminContainer = restful.NewContainer()
+	m.adminServer.Handler = m.adminContainer
+	err := m.checkLicense()
+	if err != nil {
+		klog.Fatal(err)
+	}
 	m.reset()
 	if m.watcher != nil {
 		go func() {
@@ -116,6 +125,8 @@ func (m *Server) Start(stopCh <-chan struct{}) {
 	m.load()
 	go m.startHttpServer(stopCh)
 	go m.startGrpcServer(stopCh)
+	go m.startAdminServer(stopCh)
+	klog.Infof("mock server started")
 	<-stopCh
 }
 
@@ -176,7 +187,7 @@ func (m *Server) enrichSwaggerObject(swo *spec.Swagger) {
 	swo.Info = &spec.Info{
 		InfoProps: spec.InfoProps{
 			Title:       "http mock",
-			Description: "An Open Source Http Mock Server",
+			Description: "Http Mock Server",
 			Contact: &spec.ContactInfo{
 				ContactInfoProps: spec.ContactInfoProps{
 					Name:  "efucloud",

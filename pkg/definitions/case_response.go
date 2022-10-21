@@ -49,14 +49,14 @@ func (c MockResponse) generate(req Request) (res Response, err error) {
 }
 
 type SimpleResponse struct {
-	Code    int                 `json:"code,omitempty" yaml:"code,omitempty"  hcl:"code"`
-	Header  map[string]string   `json:"header,omitempty" yaml:"header,omitempty" hcl:"header"`
-	Trailer map[string]string   `json:"trailer,omitempty" yaml:"trailer,omitempty" hcl:"trailer"`
+	Code    int                 `json:"code,omitempty" yaml:"code,omitempty" `
+	Header  map[string]string   `json:"header,omitempty" yaml:"header,omitempty"`
+	Trailer map[string]string   `json:"trailer,omitempty" yaml:"trailer,omitempty"`
 	Body    *SimpleResponseBody `json:"body,omitempty" yaml:"body,omitempty" validate:"required"`
 }
 type SimpleResponseBody struct {
-	Content         string `json:"content,omitempty" yaml:"content,omitempty" hcl:"content"`
-	ContentFromFile string `json:"contentFromFile,omitempty" yaml:"contentFromFile,omitempty" hcl:"contentFromFile"`
+	Content         string `json:"content,omitempty" yaml:"content,omitempty"`
+	ContentFromFile string `json:"contentFromFile,omitempty" yaml:"contentFromFile,omitempty"`
 }
 
 func (c SimpleResponse) Type() string {
@@ -105,11 +105,11 @@ func (c SimpleResponse) getResponse(req Request) (response Response, err error) 
 }
 
 type ScriptResponse struct {
-	Lang             string            `json:"lang,omitempty" yaml:"lang,omitempty" hcl:"lang"`
+	Lang             string            `json:"lang,omitempty" yaml:"lang,omitempty"`
 	RequireModules   []string          `json:"requireModules,omitempty" yaml:"requireModules,omitempty"`
 	RequireMockDatas map[string]string `json:"requireMockDatas" yaml:"requireMockDatas"`
-	Content          string            `json:"content,omitempty" yaml:"content,omitempty" hcl:"content"`
-	ContentFromFile  string            `json:"contentFromFile,omitempty" yaml:"contentFromFile,omitempty" hcl:"contentFromFile"`
+	Content          string            `json:"content,omitempty" yaml:"content,omitempty"`
+	ContentFromFile  string            `json:"contentFromFile,omitempty" yaml:"contentFromFile,omitempty"`
 }
 
 func (c ScriptResponse) Type() string {
@@ -142,13 +142,13 @@ type temp struct {
 }
 
 func (s *ScriptResponse) javaScriptGenerateResponse(req Request) (response Response, err error) {
-
 	request := make(map[string]interface{})
 	cookie := make(map[string]http.Cookie)
 	var body interface{}
 	if e := json.Unmarshal(req.RequestBody, &body); e == nil {
 		request["body"] = body
 	}
+	request["externalData"] = req.ExternalData
 	if req.Protocol == ProtocolHTTP {
 		request["header"] = req.HttpRequest.Request.Header
 		request["url"] = req.HttpRequest.Request.URL

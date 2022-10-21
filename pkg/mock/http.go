@@ -42,6 +42,7 @@ type Message struct {
 var upgrader = websocket.Upgrader{}
 
 func (m *Server) startHttpServer(stopCh <-chan struct{}) {
+	klog.Infof("will start http mock sever, port: %d", m.Port+1)
 	err := m.httpServer.ListenAndServe()
 	if err != nil {
 		klog.Errorf("start http server filed, err: %s", err.Error())
