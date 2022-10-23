@@ -16,8 +16,17 @@ limitations under the License.
 
 package definitions
 
-type RequestDef struct {
+type Schemas struct {
+	Ref        string              `json:"ref,omitempty" json:"ref,omitempty"`
+	Properties map[string]Property `json:"properties" yaml:"properties" validate:"required"`
 }
 
-type ResponseDef struct {
+type Property struct {
+	Description  string        `json:"description,omitempty" yaml:"description,omitempty" validate:"required"`
+	Type         string        `json:"type,omitempty" yaml:"type,omitempty" validate:"oneof=string number object array"`
+	Format       string        `json:"format,omitempty" yaml:"format,omitempty"`
+	DefaultValue interface{}   `json:"defaultValue,omitempty" yaml:"defaultValue,omitempty"`
+	Enum         []interface{} `json:"enum,omitempty" yaml:"enum,omitempty"`
+	Pattern      string        `json:"pattern,omitempty" yaml:"pattern,omitempty"`
+	Ref          string        `json:"ref,omitempty" yaml:"ref,omitempty"`
 }

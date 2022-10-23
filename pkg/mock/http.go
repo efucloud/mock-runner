@@ -97,7 +97,7 @@ func (m *Server) loadHttp(mockPath string, api definitions.MockDefinition) {
 	rb.Consumes(api.Spec.Consumes...).Produces(api.Spec.Produces...)
 	rb.Notes(api.Note).Doc(api.Description).Metadata(restfulspec.KeyOpenAPITags, api.GetLabelKeys())
 	for _, param := range api.Spec.Parameters {
-		switch param.Position {
+		switch param.In {
 		case "query":
 			rb.Param(m.WebService.QueryParameter(param.Name, param.Description).DataType(param.Type).Required(param.Required))
 		case "path":
@@ -105,7 +105,7 @@ func (m *Server) loadHttp(mockPath string, api definitions.MockDefinition) {
 		case "header":
 			rb.Param(m.WebService.HeaderParameter(param.Name, param.Description).DataType(param.Type).Required(param.Required))
 		default:
-			klog.Warningf("unknown param position: %s", param.Position)
+			klog.Warningf("unknown param in: %s", param.In)
 		}
 	}
 	if api.Spec.Method == http.MethodPatch || api.Spec.Method == http.MethodPost || api.Spec.Method == http.MethodPut {

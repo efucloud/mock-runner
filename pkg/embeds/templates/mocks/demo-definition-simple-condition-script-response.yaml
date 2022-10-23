@@ -17,7 +17,7 @@ spec:
   - application/json
   - application/xml
   parameters:
-  - position: header
+  - in: header
     name: key
     description: header param
     type: string

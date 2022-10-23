@@ -34,11 +34,8 @@ type Metadata struct {
 	Name        string            `json:"name" yaml:"name"  validate:"required"`
 	Labels      map[string]string `json:"labels,omitempty" yaml:"labels,omitempty"`
 	Annotations map[string]string `json:"annotations,omitempty" yaml:"annotations,omitempty"`
-	Note        string            `json:"note" yaml:"note"`
+	Note        string            `json:"note,omitempty" yaml:"note,omitempty"`
 	Description string            `json:"description,omitempty" yaml:"description,omitempty"`
-	Request     interface{}       `json:"request,omitempty" yaml:"request,omitempty"`
-	// responses key is http status code
-	Responses map[int]interface{} `json:"responses,omitempty" yaml:"responses,omitempty"`
 }
 type MockDefinition struct {
 	TypeMeta `json:",inline" yaml:",inline"`
@@ -47,24 +44,26 @@ type MockDefinition struct {
 }
 
 type MockDefinitionSpec struct {
-	Protocol     string                  `json:"protocol" yaml:"protocol"  validate:"oneof=http grpc websocket socketio"`
-	Method       string                  `json:"method" yaml:"method" validate:"required"`
-	Request      *RequestDef             `json:"request" yaml:"request"`
-	Responses    map[string]*ResponseDef `json:"responses" yaml:"responses"`
-	Path         string                  `json:"path" yaml:"path" validate:"required"`
-	Consumes     []string                `json:"consumes,omitempty" yaml:"consumes,omitempty"`
-	Produces     []string                `json:"produces,omitempty" yaml:"produces,omitempty"`
-	Parameters   []MockParameter         `json:"parameters,omitempty" yaml:"parameters,omitempty"`
-	Cases        []*MockCase             `json:"cases" yaml:"cases" validate:"required"`
-	SocketConfig *SocketConfig           `json:"socketConfig,omitempty" yaml:"socketConfig,omitempty"`
+	Protocol     string              `json:"protocol" yaml:"protocol"  validate:"oneof=http grpc websocket socketio"`
+	Method       string              `json:"method" yaml:"method" validate:"required"`
+	Request      *Schemas            `json:"request,omitempty" yaml:"request,omitempty"`
+	Responses    map[string]*Schemas `json:"responses,omitempty" yaml:"responses,omitempty"`
+	Path         string              `json:"path" yaml:"path" validate:"required"`
+	Consumes     []string            `json:"consumes,omitempty" yaml:"consumes,omitempty"`
+	Produces     []string            `json:"produces,omitempty" yaml:"produces,omitempty"`
+	Parameters   []Parameter         `json:"parameters,omitempty" yaml:"parameters,omitempty"`
+	Cases        []*MockCase         `json:"cases" yaml:"cases" validate:"required"`
+	SocketConfig *SocketConfig       `json:"socketConfig,omitempty" yaml:"socketConfig,omitempty"`
 }
-type MockParameter struct {
-	Position     string      `json:"position" yaml:"position"  validate:"oneof=query path head"`
-	Name         string      `json:"name,omitempty" yaml:"name" validate:"required"`
-	Description  string      `json:"description,omitempty" yaml:"description" validate:"required"`
-	DefaultValue interface{} `json:"defaultValue,omitempty" yaml:"defaultValue,omitempty"`
-	Type         string      `json:"type,omitempty" yaml:"type" validate:"oneof=string number bool"`
-	Required     bool        `json:"required,omitempty" yaml:"required"`
+type Parameter struct {
+	In          string      `json:"in" yaml:"in"  validate:"oneof=query path head"`
+	Format      string      `json:"format,omitempty" json:"format,omitempty"`
+	Title       string      `json:"title,omitempty" yaml:"title,omitempty"`
+	Default     interface{} `json:"default,omitempty" yaml:"default,omitempty"`
+	Name        string      `json:"name" yaml:"name" validate:"required"`
+	Description string      `json:"description,omitempty" yaml:"description" validate:"required"`
+	Type        string      `json:"type,omitempty" yaml:"type" validate:"oneof=string number bool"`
+	Required    bool        `json:"required,omitempty" yaml:"required"`
 }
 type MockCase struct {
 	Name        string         `json:"name" yaml:"name" validate:"required"`
@@ -76,8 +75,8 @@ type MockCase struct {
 type SocketConfig struct {
 	// 周期发送时的间隔
 	Period            time.Duration `json:"period" yaml:"period"`
-	WaitClientMessage bool          `json:"waitClientMessage" yaml:"waitClientMessage"`
-	IsJson            bool          `json:"isJson" yaml:"isJson"`
+	WaitClientMessage bool          `json:"waitClientMessage,omitempty" yaml:"waitClientMessage,omitempty"`
+	IsJson            bool          `json:"isJson,omitempty" yaml:"isJson,omitempty"`
 }
 
 func (o MockDefinition) GetMockResponse(req Request) (res Response, err error) {
@@ -121,7 +120,7 @@ func (def *MockDefinition) Default() {
 	if len(def.Spec.Protocol) == 0 {
 		def.Spec.Protocol = ProtocolHTTP
 	}
-	if def.Spec.Protocol == "ws" {
+	if def.Spec.Protocol == "ws" || def.Spec.Protocol == "wss" {
 		def.Spec.Protocol = ProtocolWebSocket
 	}
 	if def.Spec.Protocol == ProtocolWebSocket {
@@ -164,9 +163,11 @@ func (def *MockDefinition) Validator() (errs []error) {
 		errs = append(errs, errors.New("cases is empty"))
 	}
 	if def.Spec.Protocol == ProtocolGRPC {
+		//todo trailer parameters
 		for _, param := range def.Spec.Parameters {
-			if param.Position != "header" {
-				errs = append(errs, fmt.Errorf("parameters: %s only support header", param.Name))
+			if param.In != "header" {
+				errs = append(errs, fmt.Errorf("parameters only support header, param: %s value is: %s",
+					param.Name, param.In))
 			}
 		}
 

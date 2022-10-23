@@ -19,6 +19,7 @@ package mock
 import (
 	"context"
 	"fmt"
+	"github.com/denisbrodbeck/machineid"
 	"github.com/efucloud/mock-runner/pkg/config"
 	"github.com/efucloud/mock-runner/pkg/definitions"
 	"github.com/efucloud/mock-runner/pkg/embeds"
@@ -28,7 +29,9 @@ import (
 	"github.com/fsnotify/fsnotify"
 	"github.com/go-openapi/spec"
 	"google.golang.org/grpc"
+	"gopkg.in/yaml.v2"
 	"io/fs"
+	"io/ioutil"
 	"k8s.io/klog/v2"
 	"net/http"
 	"path"
@@ -41,6 +44,8 @@ import (
 type Server struct {
 	Port           int
 	Path           string
+	Config         definitions.Config
+	SerialNumber   string
 	lock           sync.Mutex
 	Container      *restful.Container
 	adminContainer *restful.Container
@@ -54,14 +59,20 @@ type Server struct {
 	Apis           map[string]string
 	Labels         map[string]string
 	Mocks          map[string]definitions.MockDefinition
+	Schemas        map[string]definitions.Schemas
 }
 
 func NewServer(p string, port int, watch bool) *Server {
 	s := &Server{
-		Port: port,
-		Path: p,
+		Port:   port,
+		Path:   p,
+		Config: definitions.Config{},
 	}
-
+	var err error
+	s.SerialNumber, err = machineid.ProtectedID("create-cloud")
+	if err != nil {
+		klog.Fatal(err)
+	}
 	if watch {
 		klog.Infof("app will watch file change and reload")
 		s.watcher, _ = fsnotify.NewWatcher()
@@ -164,43 +175,68 @@ func (m *Server) startWatcher(stopCh <-chan struct{}) {
 }
 
 func (m *Server) load() {
+	m.loadConfig()
 	m.loadDatas()
 	m.loadJavaScripts()
 	m.loadProtos()
 	m.loadStatic()
 	m.loadMocks()
+	m.loadSchemas()
 	m.swagger()
+
+}
+func (m *Server) loadConfig() {
+	data, err := ioutil.ReadFile(path.Join(m.Path, "config.yaml"))
+	if err != nil {
+		klog.Errorf("load config.yaml failed, err: %s", err.Error())
+		return
+	}
+	err = yaml.Unmarshal(data, &m.Config)
+	if err != nil {
+		klog.Errorf("Unmarshal config.yaml failed, err: %s", err.Error())
+		return
+	}
+
 }
 func (m *Server) swagger() {
-	config := restfulspec.Config{
+	c := restfulspec.Config{
 		WebServices: []*restful.WebService{m.WebService}, // you control what services are visible
 		APIPath:     "/apidocs.json",
 		PostBuildSwaggerObjectHandler: func(s *spec.Swagger) {
 			m.enrichSwaggerObject(s)
 		}}
-	m.Container.Add(restfulspec.NewOpenAPIService(config))
+
+	m.Container.Add(restfulspec.NewOpenAPIService(c))
 	m.Container.Handle("/swagger/", http.StripPrefix("/swagger/", http.FileServer(embeds.StaticFileSystem())))
 
 }
-
 func (m *Server) enrichSwaggerObject(swo *spec.Swagger) {
-	swo.Info = &spec.Info{
-		InfoProps: spec.InfoProps{
-			Title:       "http mock",
-			Description: "Http Mock Server",
-			Contact: &spec.ContactInfo{
+	info := m.Config.Info
+	if info != nil {
+		swo.Info = &spec.Info{
+			InfoProps: spec.InfoProps{
+				Title:       info.Title,
+				Description: info.Description,
+				Version:     info.Version,
+			},
+		}
+		if info.Contact != nil {
+			swo.Info.Contact = &spec.ContactInfo{
 				ContactInfoProps: spec.ContactInfoProps{
-					Name:  "efucloud",
-					Email: "efucloud@aliyun.com",
-					URL:   ""},
-			},
-			License: &spec.License{
+					Name:  info.Contact.Name,
+					Email: info.Contact.Email,
+					URL:   info.Contact.URL,
+				},
+			}
+		}
+		if info.License != nil {
+			swo.Info.License = &spec.License{
 				LicenseProps: spec.LicenseProps{
-					Name: "MIT",
-					URL:  "http://mit.org"},
-			},
-			Version: "v1.0.0",
-		},
+					Name: info.License.Name,
+					URL:  info.License.URL,
+				},
+			}
+		}
 	}
 	swo.Tags = []spec.Tag{}
 	for k, v := range m.Labels {

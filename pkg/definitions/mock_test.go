@@ -70,8 +70,8 @@ func TestSimpleConditionAndSimpleResponseMockDefinition(t *testing.T) {
 					},
 				},
 			},
-			Parameters: []MockParameter{
-				{Position: "query", Name: "key", Description: "query param", Type: "string"},
+			Parameters: []Parameter{
+				{In: "query", Name: "key", Description: "query param", Type: "string"},
 			},
 		},
 	}
@@ -140,8 +140,8 @@ func TestScriptConditionAndScriptResponseMockDefinition(t *testing.T) {
 					},
 				},
 			},
-			Parameters: []MockParameter{
-				{Position: "header", Name: "key", Description: "header param", Type: "string"},
+			Parameters: []Parameter{
+				{In: "header", Name: "key", Description: "header param", Type: "string"},
 			},
 		},
 	}
@@ -183,8 +183,8 @@ func TestSimpleConditionAndScriptResponseMockDefinition(t *testing.T) {
 					},
 				},
 			},
-			Parameters: []MockParameter{
-				{Position: "header", Name: "key", Description: "header param", Type: "string"},
+			Parameters: []Parameter{
+				{In: "header", Name: "key", Description: "header param", Type: "string"},
 			},
 		},
 	}

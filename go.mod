@@ -3,6 +3,7 @@ module github.com/efucloud/mock-runner
 go 1.18
 
 require (
+	github.com/denisbrodbeck/machineid v1.0.1
 	github.com/dop251/goja v0.0.0-20221003171542-5ea1285e6c91
 	github.com/dop251/goja_nodejs v0.0.0-20221009164102-3aa5028e57f6
 	github.com/emicklei/go-restful-openapi/v2 v2.9.0

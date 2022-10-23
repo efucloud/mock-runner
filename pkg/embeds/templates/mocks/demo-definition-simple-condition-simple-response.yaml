@@ -17,7 +17,7 @@ spec:
   - application/json
   - application/xml
   parameters:
-  - position: query
+  - in: query
     name: key
     description: query param
     type: string

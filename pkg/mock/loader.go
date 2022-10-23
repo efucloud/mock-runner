@@ -28,6 +28,34 @@ import (
 	"strings"
 )
 
+func (m *Server) loadSchemas() {
+	klog.V(4).Infof("ready to load mock api schemas from: %s", m.Path)
+	schemas := utils.LoadDirFileData(path.Join(m.Path, SchemasPath))
+
+	for name, data := range schemas {
+		var (
+			schema definitions.Schemas
+			err    error
+		)
+		switch suffix := strings.ToLower(filepath.Ext(name)); suffix {
+		case ".json":
+			err = json.Unmarshal(data, &schema)
+			if err != nil {
+				klog.Errorf("json unmarshal: %s failed, err: %s", name, err.Error())
+				continue
+			}
+			m.Schemas[name] = schema
+		case ".yaml", ".yml":
+			err = yaml.Unmarshal(data, &schema)
+			if err != nil {
+				klog.Errorf("yaml unmarshal: %s failed, err: %s", name, err.Error())
+				continue
+			}
+			m.Schemas[name] = schema
+		}
+	}
+
+}
 func (m *Server) loadMocks() {
 	klog.V(4).Infof("ready to load definitions from: %s", m.Path)
 	mocks := utils.LoadDirFileData(path.Join(m.Path, MocksPath))

@@ -1,0 +1,18 @@
+info:
+  vendorextensible:
+    extensions: {}
+  infoprops:
+    description: this is mock server demo description
+    title: mock server title
+    termsofservice: ""
+    contact:
+      name: "efucloud"
+      url: efucloud.com
+      email: "kubeall@aliyun.com"
+    license:
+      name: MIT
+      url: http://efucloud.com
+    version: 1.1.0
+swaggerVersion: "2.0"
+createCloud: ""
+clientSecret: ""

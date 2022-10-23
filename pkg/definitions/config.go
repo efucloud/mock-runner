@@ -21,8 +21,7 @@ import (
 )
 
 type Config struct {
-	// Version represents the semantic version number of the OpenAPI Specification that this document uses
-	Version string `json:"openapi"`
+
 	// Info provides metadata about the API
 	Info *spec.Info `json:"info"`
 	// 生成swagger的版本
