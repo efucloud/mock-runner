@@ -195,6 +195,7 @@ func (s *ScriptCondition) javaScriptGenerateResult(req Request) (ok bool) {
 		for _, c := range req.HttpRequest.Request.Cookies() {
 			cookie[c.Name] = *c
 		}
+
 		request["cookie"] = cookie
 		request["query"] = req.HttpRequest.Request.URL.Query()
 		//todo get parameter from path and query

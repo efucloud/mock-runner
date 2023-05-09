@@ -1,0 +1,55 @@
+- createBy: 张望平
+  delFlag: 0
+  description: ""
+  disable: 0
+  gmtCreate: 2022-08-12 15:11:56
+  gmtUpdate: 2022-08-22 14:11:56
+  id: 1
+  name: admin-citics
+  remarks: {}
+  type: 1
+  updateBy: 张望平
+- createBy: 张望平
+  delFlag: 0
+  description: ""
+  disable: 0
+  gmtCreate: 2022-08-12 15:11:56
+  gmtUpdate: 2022-08-22 14:11:56
+  id: 1
+  name: edit-citics
+  remarks: {}
+  type: 1
+  updateBy: 张望平
+- createBy: 张望平
+  delFlag: 0
+  description: ""
+  disable: 0
+  gmtCreate: 2022-08-12 15:11:56
+  gmtUpdate: 2022-08-22 14:11:56
+  id: 1
+  name: view-citics
+  remarks: {}
+  type: 1
+  updateBy: 张望平
+- createBy: 张望平
+  delFlag: 0
+  description: ""
+  disable: 0
+  gmtCreate: 2022-08-12 15:11:56
+  gmtUpdate: 2022-08-22 14:11:56
+  id: 1
+  name: 普通用户
+  remarks: {}
+  type: 1
+  updateBy: 张望平
+- createBy: 张望平
+  delFlag: 0
+  description: ""
+  disable: 0
+  gmtCreate: 2022-08-12 15:11:56
+  gmtUpdate: 2022-08-22 14:11:56
+  id: 1
+  name: 管理员用户
+  remarks: {}
+  type: 1
+  updateBy: 张望平

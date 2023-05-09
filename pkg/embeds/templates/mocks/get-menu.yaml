@@ -1,0 +1,20 @@
+version: v1
+kind: APIDefinition
+metadata:
+  name: 获取用户菜单信息
+  labels:
+    module: 权限
+  description: 从ado-sys中获取用户菜单信息
+spec:
+  method: GET
+  path: /a/api/user/getMenu
+  consume: application/json
+  produce: application/json
+  cases:
+    - name: "获取用户信息"
+      response:
+        simple:
+          code: 200
+          body:
+            contentFromFile: get-menu.yaml
+

@@ -21,7 +21,7 @@ import (
 	"github.com/efucloud/mock-runner/pkg/definitions"
 	"github.com/efucloud/mock-runner/pkg/utils"
 	"github.com/hashicorp/go-multierror"
-	"gopkg.in/yaml.v2"
+	"gopkg.in/yaml.v3"
 	"k8s.io/klog/v2"
 	"path"
 	"path/filepath"
@@ -44,14 +44,14 @@ func (m *Server) loadSchemas() {
 				klog.Errorf("json unmarshal: %s failed, err: %s", name, err.Error())
 				continue
 			}
-			m.Schemas[name] = schema
+			//m.Schemas[name] = schema
 		case ".yaml", ".yml":
 			err = yaml.Unmarshal(data, &schema)
 			if err != nil {
 				klog.Errorf("yaml unmarshal: %s failed, err: %s", name, err.Error())
 				continue
 			}
-			m.Schemas[name] = schema
+			//m.Schemas[name] = schema
 		}
 	}
 
@@ -77,9 +77,11 @@ func (m *Server) loadMocks() {
 				klog.Errorf("yaml unmarshal: %s failed, err: %s", mockPath, err.Error())
 				continue
 			}
-
+		case ".md":
+			continue
 		default:
 			klog.Warningf("unsupported format: %s for file: %s", suffix, mockPath)
+			continue
 		}
 		mockDef.Default()
 		errs := mockDef.Validator()

@@ -10,4 +10,4 @@
 - [x] 协议: grpc
 - [ ] 协议: dubbo
 - [x] 协议: websocket
-- [x] 脚本: javas![img.png](img.png)cript
+- [x] 脚本: javascript

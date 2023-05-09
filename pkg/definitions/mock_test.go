@@ -21,8 +21,8 @@ func TestSimpleConditionAndSimpleResponseMockDefinition(t *testing.T) {
 			Description: "SimpleConditionAndSimpleResponse",
 		},
 		Spec: &MockDefinitionSpec{
-			Consumes: []string{restful.MIME_JSON, restful.MIME_XML},
-			Produces: []string{restful.MIME_JSON, restful.MIME_XML},
+			Consume:  restful.MIME_JSON,
+			Produce:  restful.MIME_JSON,
 			Protocol: ProtocolHTTP,
 			Method:   http.MethodGet,
 			Path:     "/api/v1/SimpleConditionAndSimpleResponse",
@@ -98,8 +98,8 @@ func TestScriptConditionAndScriptResponseMockDefinition(t *testing.T) {
 			Description: "ScriptConditionAndScriptResponse",
 		},
 		Spec: &MockDefinitionSpec{
-			Consumes: []string{restful.MIME_JSON, restful.MIME_XML},
-			Produces: []string{restful.MIME_JSON, restful.MIME_XML},
+			Consume:  restful.MIME_JSON,
+			Produce:  restful.MIME_JSON,
 			Protocol: ProtocolGRPC,
 			Method:   http.MethodPost,
 			Path:     "/examples.greeter.api.Greeter/Script",
@@ -167,8 +167,8 @@ func TestSimpleConditionAndScriptResponseMockDefinition(t *testing.T) {
 			Description: "ScriptConditionAndScriptResponse",
 		},
 		Spec: &MockDefinitionSpec{
-			Consumes: []string{restful.MIME_JSON, restful.MIME_XML},
-			Produces: []string{restful.MIME_JSON, restful.MIME_XML},
+			Consume:  restful.MIME_JSON,
+			Produce:  restful.MIME_JSON,
 			Protocol: ProtocolGRPC,
 			Method:   http.MethodPost,
 			Path:     "/examples.greeter.api.Greeter/Hello",

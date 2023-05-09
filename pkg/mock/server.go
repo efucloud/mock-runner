@@ -59,14 +59,16 @@ type Server struct {
 	Apis           map[string]string
 	Labels         map[string]string
 	Mocks          map[string]definitions.MockDefinition
-	Schemas        map[string]definitions.Schemas
+	Schemas        map[string]spec.Schema
 }
 
 func NewServer(p string, port int, watch bool) *Server {
 	s := &Server{
-		Port:   port,
-		Path:   p,
-		Config: definitions.Config{},
+		Port:    port,
+		Path:    p,
+		Config:  definitions.Config{},
+		Mocks:   make(map[string]definitions.MockDefinition),
+		Schemas: make(map[string]spec.Schema),
 	}
 	var err error
 	s.SerialNumber, err = machineid.ProtectedID("create-cloud")
@@ -81,7 +83,7 @@ func NewServer(p string, port int, watch bool) *Server {
 }
 func (m *Server) reset() {
 	m.Mocks = make(map[string]definitions.MockDefinition)
-
+	m.Schemas = make(map[string]spec.Schema)
 	m.Apis = make(map[string]string)
 	m.Labels = make(map[string]string)
 	// watcher will recreate when reload
@@ -128,15 +130,15 @@ func (m *Server) Start(stopCh <-chan struct{}) {
 		klog.Fatal(err)
 	}
 	m.reset()
-	if m.watcher != nil {
-		go func() {
-			m.startWatcher(stopCh)
-		}()
-	}
+	//if m.watcher != nil {
+	//	go func() {
+	//		m.startWatcher(stopCh)
+	//	}()
+	//}
 	m.load()
 	go m.startHttpServer(stopCh)
-	go m.startGrpcServer(stopCh)
-	go m.startAdminServer(stopCh)
+	//go m.startGrpcServer(stopCh)
+	//go m.startAdminServer(stopCh)
 	klog.Infof("mock server started")
 	<-stopCh
 }

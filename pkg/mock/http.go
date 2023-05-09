@@ -94,8 +94,8 @@ func (m *Server) loadHttp(mockPath string, api definitions.MockDefinition) {
 	default:
 		klog.Errorf("not support method: %s for api: %s, path; %s", api.Spec.Method, api.Name, api.Spec.Path)
 	}
-	rb.Consumes(api.Spec.Consumes...).Produces(api.Spec.Produces...)
-	rb.Notes(api.Note).Doc(api.Description).Metadata(restfulspec.KeyOpenAPITags, api.GetLabelKeys())
+	rb.Consumes(api.Spec.Consume).Produces(api.Spec.Produce)
+	rb.Notes(api.Description).Doc(api.Name).Metadata(restfulspec.KeyOpenAPITags, api.GetLabelKeys())
 	for _, param := range api.Spec.Parameters {
 		switch param.In {
 		case "query":

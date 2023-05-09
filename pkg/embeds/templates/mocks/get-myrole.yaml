@@ -1,0 +1,20 @@
+version: v1
+kind: APIDefinition
+metadata:
+  name: 获取用户角色信息
+  labels:
+    module: 权限
+  description: 从ado-sys中获取用户角色信息
+spec:
+  method: POST
+  path: /a/api/sysManage/getMyRole
+  consume: application/json
+  produce: application/json
+  cases:
+    - name: "获取用户角色信息"
+      response:
+        simple:
+          code: 200
+          body:
+            contentFromFile: get-myrole.yaml
+

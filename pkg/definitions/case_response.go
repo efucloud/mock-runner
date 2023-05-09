@@ -20,12 +20,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/efucloud/mock-runner/pkg/config"
+	"github.com/ghodss/yaml"
 	"github.com/golang/protobuf/jsonpb"
 	"github.com/hashicorp/go-multierror"
 	"github.com/jhump/protoreflect/dynamic"
 	jsoniter "github.com/json-iterator/go"
 	"k8s.io/klog/v2"
 	"net/http"
+	"strings"
 )
 
 type MockResponse struct {
@@ -39,9 +41,9 @@ func (c *MockResponse) Type() string {
 	}
 	return ResponseTypeScript
 }
-func (c MockResponse) generate(req Request) (res Response, err error) {
+func (c MockResponse) generate(req Request, produce string) (res Response, err error) {
 	if c.Type() == ResponseTypeSimple {
-		return c.Simple.getResponse(req)
+		return c.Simple.getResponse(req, produce)
 	} else if c.Type() == ResponseTypeScript {
 		return c.Script.getResponse(req)
 	}
@@ -62,7 +64,7 @@ type SimpleResponseBody struct {
 func (c SimpleResponse) Type() string {
 	return ResponseTypeSimple
 }
-func (c SimpleResponse) getResponse(req Request) (response Response, err error) {
+func (c SimpleResponse) getResponse(req Request, produce string) (response Response, err error) {
 	response.Header = c.Header
 	response.Code = c.Code
 	response.Trailer = c.Trailer
@@ -71,7 +73,15 @@ func (c SimpleResponse) getResponse(req Request) (response Response, err error) 
 		body = []byte(c.Body.Content)
 	} else if len(c.Body.ContentFromFile) > 0 {
 		if data, ok := config.MockData.Load(c.Body.ContentFromFile); ok {
-			body = []byte(data.(string))
+			if produce == MIME_JSON && (strings.HasSuffix(c.Body.ContentFromFile, ".yaml") ||
+				strings.HasSuffix(c.Body.ContentFromFile, ".yml")) {
+				if body, err = yaml.YAMLToJSON([]byte(data.(string))); err == nil {
+				} else {
+					klog.Errorf("YAMLToJSON failed, file path: %s, err: %s", c.Body.ContentFromFile, err.Error())
+				}
+			} else {
+				body = []byte(data.(string))
+			}
 		} else {
 			err = fmt.Errorf("can't get response body from: %s", c.Body.ContentFromFile)
 		}

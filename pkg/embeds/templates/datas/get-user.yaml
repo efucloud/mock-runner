@@ -1,0 +1,13 @@
+admin: false
+id: 462
+department: 技术外包中心
+email: xxx@citic.com
+loginDate: 2023-05-09 13:24:20
+loginIp: 172.23.124.216
+loginName: T018292
+mobile: 13286808810
+name: 中文
+passToken: jwt格式的token
+usefor: 测试cmp
+userLevel: 2
+userType: 1

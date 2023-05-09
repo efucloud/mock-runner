@@ -1,0 +1,22 @@
+- enName: ""
+  hidden: false
+  iconCls: fa fa-cfg
+  id: 24
+  menuType: 0
+  name: 系统管理
+  permission: ""
+  src: ""
+  target: ""
+  view: ""
+  children:
+    - enName: ""
+      hidden: false
+      iconCls: fa fa-th-list
+      id: 25
+      menuType: 0
+      name: 系统管理
+      permission: ""
+      src: ""
+      target: ""
+      view: ""
+

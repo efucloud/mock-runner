@@ -34,7 +34,6 @@ type Metadata struct {
 	Name        string            `json:"name" yaml:"name"  validate:"required"`
 	Labels      map[string]string `json:"labels,omitempty" yaml:"labels,omitempty"`
 	Annotations map[string]string `json:"annotations,omitempty" yaml:"annotations,omitempty"`
-	Note        string            `json:"note,omitempty" yaml:"note,omitempty"`
 	Description string            `json:"description,omitempty" yaml:"description,omitempty"`
 }
 type MockDefinition struct {
@@ -49,8 +48,8 @@ type MockDefinitionSpec struct {
 	Request      *Schemas            `json:"request,omitempty" yaml:"request,omitempty"`
 	Responses    map[string]*Schemas `json:"responses,omitempty" yaml:"responses,omitempty"`
 	Path         string              `json:"path" yaml:"path" validate:"required"`
-	Consumes     []string            `json:"consumes,omitempty" yaml:"consumes,omitempty"`
-	Produces     []string            `json:"produces,omitempty" yaml:"produces,omitempty"`
+	Consume      string              `json:"consume,omitempty" yaml:"consume,omitempty"`
+	Produce      string              `json:"produce,omitempty" yaml:"produce,omitempty"`
 	Parameters   []Parameter         `json:"parameters,omitempty" yaml:"parameters,omitempty"`
 	Cases        []*MockCase         `json:"cases" yaml:"cases" validate:"required"`
 	SocketConfig *SocketConfig       `json:"socketConfig,omitempty" yaml:"socketConfig,omitempty"`
@@ -79,92 +78,92 @@ type SocketConfig struct {
 	IsJson            bool          `json:"isJson,omitempty" yaml:"isJson,omitempty"`
 }
 
-func (o MockDefinition) GetMockResponse(req Request) (res Response, err error) {
-	for _, c := range o.Spec.Cases {
-		res, err = c.getResponse(req)
+func (md MockDefinition) GetMockResponse(req Request) (res Response, err error) {
+	for _, c := range md.Spec.Cases {
+		res, err = c.getResponse(req, md.Spec.Produce)
 		if err == nil {
 			return res, err
 		}
 	}
 	if err != nil {
-		if o.Spec.Protocol == ProtocolHTTP {
+		if md.Spec.Protocol == ProtocolHTTP {
 			res.Code = http.StatusNotFound
-		} else if o.Spec.Protocol == ProtocolGRPC {
+		} else if md.Spec.Protocol == ProtocolGRPC {
 			res.Code = NotFound
 		}
 		err = errors.New("mock definition no case condition match for request")
 	}
 	return res, err
 }
-func (o MockDefinition) GetLabelKeys() (keys []string) {
-	for _, key := range o.Labels {
+func (md MockDefinition) GetLabelKeys() (keys []string) {
+	for _, key := range md.Labels {
 		keys = append(keys, key)
 	}
 	return
 }
 
-func (def *MockDefinition) Unique() string {
-	return fmt.Sprintf("protocol: %s, method: %s path: %s", def.Spec.Protocol, def.Spec.Method, def.Spec.Path)
+func (md *MockDefinition) Unique() string {
+	return fmt.Sprintf("protocol: %s, method: %s path: %s", md.Spec.Protocol, md.Spec.Method, md.Spec.Path)
 }
-func (def *MockDefinition) Default() {
-	if len(def.Kind) == 0 {
-		def.Kind = Kind
+func (md *MockDefinition) Default() {
+	if len(md.Kind) == 0 {
+		md.Kind = Kind
 	}
-	if len(def.Version) == 0 {
-		def.Version = Version
+	if len(md.Version) == 0 {
+		md.Version = Version
 	}
-	if def.Spec == nil {
-		def.Spec = &MockDefinitionSpec{}
+	if md.Spec == nil {
+		md.Spec = &MockDefinitionSpec{}
 	}
-	def.Spec.Protocol = strings.ToLower(def.Spec.Protocol)
-	if len(def.Spec.Protocol) == 0 {
-		def.Spec.Protocol = ProtocolHTTP
+	md.Spec.Protocol = strings.ToLower(md.Spec.Protocol)
+	if len(md.Spec.Protocol) == 0 {
+		md.Spec.Protocol = ProtocolHTTP
 	}
-	if def.Spec.Protocol == "ws" || def.Spec.Protocol == "wss" {
-		def.Spec.Protocol = ProtocolWebSocket
+	if md.Spec.Protocol == "ws" || md.Spec.Protocol == "wss" {
+		md.Spec.Protocol = ProtocolWebSocket
 	}
-	if def.Spec.Protocol == ProtocolWebSocket {
-		def.Spec.Method = http.MethodGet
+	if md.Spec.Protocol == ProtocolWebSocket {
+		md.Spec.Method = http.MethodGet
 	}
-	if !strings.HasPrefix(def.Spec.Path, "/") {
-		def.Spec.Path = "/" + def.Spec.Path
+	if !strings.HasPrefix(md.Spec.Path, "/") {
+		md.Spec.Path = "/" + md.Spec.Path
 	}
-	if def.Spec.Protocol == ProtocolGRPC {
-		def.Spec.Method = http.MethodPost
+	if md.Spec.Protocol == ProtocolGRPC {
+		md.Spec.Method = http.MethodPost
 	}
-	if len(def.Spec.Consumes) == 0 {
-		def.Spec.Consumes = []string{MIME_JSON}
+	if len(md.Spec.Consume) == 0 {
+		md.Spec.Consume = MIME_JSON
 	}
-	if len(def.Spec.Produces) == 0 {
-		def.Spec.Produces = []string{MIME_JSON}
+	if len(md.Spec.Produce) == 0 {
+		md.Spec.Produce = MIME_JSON
 	}
 
 }
-func (def *MockDefinition) Validator() (errs []error) {
+func (md *MockDefinition) Validator() (errs []error) {
 	var valid *validator.Validate
 	valid = validator.New()
-	if e := valid.Struct(def); e != nil {
+	if e := valid.Struct(md); e != nil {
 		errs = append(errs, e)
 	}
-	if def.Kind != Kind {
-		errs = append(errs, fmt.Errorf("kind: %s is not %s", def.Kind, Kind))
+	if md.Kind != Kind {
+		errs = append(errs, fmt.Errorf("kind: %s is not %s", md.Kind, Kind))
 		return
 	}
-	if len(def.Name) == 0 {
+	if len(md.Name) == 0 {
 		errs = append(errs, errors.New("name is empty"))
 	}
-	if len(def.Spec.Method) == 0 {
+	if len(md.Spec.Method) == 0 {
 		errs = append(errs, errors.New("method is empty"))
 	}
-	if len(def.Spec.Path) == 0 {
+	if len(md.Spec.Path) == 0 {
 		errs = append(errs, errors.New("path is empty"))
 	}
-	if len(def.Spec.Cases) == 0 {
+	if len(md.Spec.Cases) == 0 {
 		errs = append(errs, errors.New("cases is empty"))
 	}
-	if def.Spec.Protocol == ProtocolGRPC {
+	if md.Spec.Protocol == ProtocolGRPC {
 		//todo trailer parameters
-		for _, param := range def.Spec.Parameters {
+		for _, param := range md.Spec.Parameters {
 			if param.In != "header" {
 				errs = append(errs, fmt.Errorf("parameters only support header, param: %s value is: %s",
 					param.Name, param.In))
@@ -172,7 +171,7 @@ func (def *MockDefinition) Validator() (errs []error) {
 		}
 
 	}
-	for _, c := range def.Spec.Cases {
+	for _, c := range md.Spec.Cases {
 		//condition can be empty
 		if c.Response == nil {
 			errs = append(errs, errors.New("response is empty "))
@@ -187,16 +186,16 @@ func (def *MockDefinition) Validator() (errs []error) {
 		if cType != ConditionTypeScript && cType != ConditionTypeSimple {
 			errs = append(errs, fmt.Errorf("upsupport condition type: %s", cType))
 		}
-		if def.Spec.Protocol == ProtocolGRPC {
+		if md.Spec.Protocol == ProtocolGRPC {
 			if c.Response.Simple != nil && c.Response.Simple.Code > Unauthenticated {
 				errs = append(errs, fmt.Errorf("grpc response code must less than: %d current is: %d",
 					Unauthenticated, c.Response.Simple.Code))
 			}
 		}
 		var prefix []string
-		if def.Spec.Protocol == ProtocolGRPC {
+		if md.Spec.Protocol == ProtocolGRPC {
 			prefix = []string{ValueFromHeader, ValueFromHeader}
-		} else if def.Spec.Protocol == ProtocolHTTP {
+		} else if md.Spec.Protocol == ProtocolHTTP {
 			prefix = []string{ValueFromHeader, ValueFromHeader, ValueFromBody, ValueFromQuery, ValueFromPath}
 		}
 		if cType == ConditionTypeSimple {
@@ -212,7 +211,7 @@ func (def *MockDefinition) Validator() (errs []error) {
 				}
 				if !ok {
 					errs = append(errs, fmt.Errorf("%s simple condition support: %s; unsupport value from: %s",
-						def.Spec.Protocol, strings.Join(prefix, ";"), item.ValueFrom))
+						md.Spec.Protocol, strings.Join(prefix, ";"), item.ValueFrom))
 				}
 				if _, ok := AssertFunctions[item.Operator]; !ok {
 					errs = append(errs, fmt.Errorf("simple condition upsurpport operator: %s", item.Operator))
@@ -224,7 +223,7 @@ func (def *MockDefinition) Validator() (errs []error) {
 	return
 }
 
-func (mc MockCase) getResponse(req Request) (res Response, err error) {
+func (mc MockCase) getResponse(req Request, produce string) (res Response, err error) {
 	if len(mc.PreProcess) > 0 {
 		err = mc.preProcess(req)
 		if err != nil {
@@ -234,7 +233,7 @@ func (mc MockCase) getResponse(req Request) (res Response, err error) {
 	if mc.Condition == nil || mc.Condition.Pass(req) ||
 		(mc.Condition.Simple == nil && mc.Condition.Script == nil) {
 		if mc.Response != nil {
-			res, err = mc.Response.generate(req)
+			res, err = mc.Response.generate(req, produce)
 		} else {
 			err = errors.New("response is empty")
 		}

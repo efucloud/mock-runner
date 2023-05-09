@@ -34,8 +34,8 @@ const (
 	ScriptJS              = "js"
 	ScriptPython          = "python"
 	ScriptLua             = "lua"
-	MIME_XML              = "application/xml"  // Accept or Content-Type used in Consumes() and/or Produces()
-	MIME_JSON             = "application/json" // Accept or Content-Type used in Consumes() and/or Produces()
+	MIME_XML              = "application/xml"  // Accept or Content-Type used in Consume() and/or Produce()
+	MIME_JSON             = "application/json" // Accept or Content-Type used in Consume() and/or Produce()
 	MIME_OCTET            = "application/octet-stream"
 	MIME_FORM             = "multipart/form-data"
 	MIME_X_WWW_FORM       = "application/x-www-form-urlencoded"
