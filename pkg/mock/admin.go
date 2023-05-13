@@ -66,7 +66,7 @@ func (a adminRes) index(req *restful.Request, resp *restful.Response) {
   <h1>Mock Runner Admin Server</h1>
   <h2>Mock Case Path: {{.mockPath}}</h2>
   <div>
-    <h2>mock admin server port is: {{.adminPort}}</h2>
+    <>mock admin server port is: {{.adminPort}}</a>
   </div>
   <div>
     <h2>mock http server port is: {{.httpPort}}</h2>

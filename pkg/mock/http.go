@@ -21,9 +21,10 @@ import (
 	restfulspec "github.com/emicklei/go-restful-openapi/v2"
 	"github.com/emicklei/go-restful/v3"
 	"github.com/gorilla/websocket"
-	"io/ioutil"
+	"io"
 	"k8s.io/klog/v2"
 	"net/http"
+	"os"
 	"path"
 	"strings"
 	"time"
@@ -52,7 +53,7 @@ func (m *Server) startHttpServer(stopCh <-chan struct{}) {
 
 func (m *Server) loadStatic() {
 	staticPath := path.Join(m.Path, StaticsPath)
-	_, err := ioutil.ReadDir(staticPath)
+	_, err := os.Open(staticPath)
 	if err == nil {
 		m.StaticHandler = http.FileServer(http.Dir(staticPath))
 		klog.V(4).Infof("static dir: %s exist, will add static handler", staticPath)
@@ -95,6 +96,14 @@ func (m *Server) loadHttp(mockPath string, api definitions.MockDefinition) {
 		klog.Errorf("not support method: %s for api: %s, path; %s", api.Spec.Method, api.Name, api.Spec.Path)
 	}
 	rb.Consumes(api.Spec.Consume).Produces(api.Spec.Produce)
+	rb.Filter(FilterLog)
+	if m.Config.AuthConfig != nil && api.Spec.NeedAuth {
+		rb.Filter(FilterAuth)
+		if m.Config.AuthConfig.OIDC != nil {
+			rb.Param(m.WebService.HeaderParameter(m.Config.AuthConfig.OIDC.AuthorizationHead, "auth head").
+				DataType("string").Required(true))
+		}
+	}
 	rb.Notes(api.Description).Doc(api.Name).Metadata(restfulspec.KeyOpenAPITags, api.GetLabelKeys())
 	for _, param := range api.Spec.Parameters {
 		switch param.In {
@@ -112,6 +121,10 @@ func (m *Server) loadHttp(mockPath string, api definitions.MockDefinition) {
 		rb.Reads(body{})
 	}
 	m.WebService.Route(rb.To(restful.RouteFunction(DefinitionHandler(&api))))
+	for _, ws := range m.WebService.Routes() {
+		klog.Infof("router name: %s, method: %s, consumes: [%s], produces: [%s]  path: %s, root path: %s",
+			ws.Doc, ws.Method, strings.Join(ws.Consumes, ";"), strings.Join(ws.Produces, ";"), ws.Path, m.WebService.RootPath())
+	}
 }
 
 type APIDefinitionHandler func(req *restful.Request, resp *restful.Response)
@@ -120,8 +133,7 @@ func DefinitionHandler(def *definitions.MockDefinition) APIDefinitionHandler {
 	klog.V(4).Infof("%s name: %s", def.Unique(), def.Name)
 	if def.Spec.Protocol == definitions.ProtocolHTTP {
 		return func(req *restful.Request, resp *restful.Response) {
-			klog.V(4).Infof("MockDefinition: %s, RequestURI: %s", def.Unique(), req.Request.RequestURI)
-			data, _ := ioutil.ReadAll(req.Request.Body)
+			data, _ := io.ReadAll(req.Request.Body)
 			res, err := def.GetMockResponse(definitions.Request{
 				Protocol:    definitions.ProtocolHTTP,
 				HttpRequest: req,
@@ -142,9 +154,13 @@ func DefinitionHandler(def *definitions.MockDefinition) APIDefinitionHandler {
 				} else {
 					resp.WriteHeader(res.Code)
 				}
-				_, _ = resp.Write(res.Body.Bytes())
 				for k, v := range res.Header {
 					resp.Header().Set(k, v)
+				}
+				if t, _ := res.Header["Content-Type"]; t == definitions.MIME_JSON {
+					_ = resp.WriteHeaderAndJson(res.Code, res.Body, t)
+				} else {
+					_, _ = resp.Write(res.Body.Bytes())
 				}
 			} else {
 				resp.WriteHeader(http.StatusInternalServerError)

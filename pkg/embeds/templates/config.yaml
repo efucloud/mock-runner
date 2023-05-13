@@ -1,8 +1,32 @@
 info:
   vendorextensible:
-    extensions: { }
+    extensions: {}
   infoprops:
-    description: 中信证劵统一云管ado-sys接口模拟
-    title: 中信证劵统一云管项目
+    description: this is mock server demo description
+    title: mock server title
+    termsofservice: ""
+    contact:
+      name: ""
+      url: efucloud.com
+      email: ""
+    license:
+      name: MIT
+      url: http://efucloud.com
     version: 1.1.0
 swaggerVersion: "2.0"
+authConfig:
+  oidc:
+    issuer: http://127.0.0.1:5556/dex
+    clientId: example-app
+    clientSecret: ZXhhbXBsZS1hcHAtc2VjcmV0
+    authorizationEndpoint: ""
+    redirectUri: ""
+    tokenEndpoint: ""
+    userinfoEndPoint: ""
+    issuerCa: ""
+    usernameClaim: ""
+    groupsClaim: ""
+    emailClaim: ""
+    certificate: ""
+    scopes: []
+    authorizationHead: ""

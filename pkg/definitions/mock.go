@@ -53,6 +53,7 @@ type MockDefinitionSpec struct {
 	Parameters   []Parameter         `json:"parameters,omitempty" yaml:"parameters,omitempty"`
 	Cases        []*MockCase         `json:"cases" yaml:"cases" validate:"required"`
 	SocketConfig *SocketConfig       `json:"socketConfig,omitempty" yaml:"socketConfig,omitempty"`
+	NeedAuth     bool                `json:"needAuth,omitempty" yaml:"needAuth,omitempty"` // 需要认证
 }
 type Parameter struct {
 	In          string      `json:"in" yaml:"in"  validate:"oneof=query path head"`
@@ -67,6 +68,7 @@ type Parameter struct {
 type MockCase struct {
 	Name        string         `json:"name" yaml:"name" validate:"required"`
 	Condition   *MockCondition `json:"condition,omitempty" json:"condition,omitempty"`
+	Produce     string         `json:"produce" yaml:"produce"` //
 	Response    *MockResponse  `json:"response" yaml:"response"`
 	PreProcess  string         `json:"preProcess,omitempty" yaml:"preProcess,omitempty"`
 	PostProcess string         `json:"postProcess,omitempty" yaml:"postProcess,omitempty"`
@@ -137,7 +139,22 @@ func (md *MockDefinition) Default() {
 	if len(md.Spec.Produce) == 0 {
 		md.Spec.Produce = MIME_JSON
 	}
-
+	for i, _ := range md.Spec.Cases {
+		if len(md.Spec.Cases[i].Produce) == 0 {
+			md.Spec.Cases[i].Produce = md.Spec.Produce
+		}
+		md.Spec.Cases[i].Default()
+	}
+}
+func (mc *MockCase) Default() {
+	if mc.Response != nil && mc.Response.Simple != nil {
+		if mc.Response.Simple.Header == nil {
+			mc.Response.Simple.Header = make(map[string]string)
+		}
+		if _, ok := mc.Response.Simple.Header["Content-Type"]; !ok {
+			mc.Response.Simple.Header["Content-Type"] = mc.Produce
+		}
+	}
 }
 func (md *MockDefinition) Validator() (errs []error) {
 	var valid *validator.Validate

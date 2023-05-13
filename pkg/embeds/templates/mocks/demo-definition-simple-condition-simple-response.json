@@ -1,0 +1,89 @@
+{
+  "version": "v1",
+  "kind": "APIDefinition",
+  "metadata": {
+    "name": "SimpleConditionAndSimpleResponse",
+    "labels": {
+      "module": "test"
+    },
+    "description": "SimpleConditionAndSimpleResponse"
+  },
+  "spec": {
+    "protocol": "http",
+    "method": "GET",
+    "path": "/api/v1/SimpleConditionAndSimpleResponse",
+    "consume": "application/json",
+    "produce": "application/json",
+    "parameters": [
+      {
+        "in": "query",
+        "name": "key",
+        "description": "query param",
+        "type": "string"
+      },
+      {
+        "in": "query",
+        "name": "nanespace",
+        "description": "query param",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "cases": [
+      {
+        "name": "",
+        "condition": {
+          "simple": {
+            "logicAnd": true,
+            "items": [
+              {
+                "valueFrom": "$request.query.namespace",
+                "operator": "=",
+                "value": "value"
+              }
+            ]
+          }
+        },
+        "produce": "",
+        "response": {
+          "simple": {
+            "code": 200,
+            "header": {
+              "header1": "values"
+            },
+            "body": {
+              "content": "{\"message\":\"success\"}"
+            }
+          }
+        }
+      },
+      {
+        "name": "",
+        "condition": {
+          "simple": {
+            "logicAnd": true,
+            "items": [
+              {
+                "valueFrom": "$request.query.key2",
+                "operator": "=",
+                "value": "value2"
+              }
+            ]
+          }
+        },
+        "produce": "",
+        "response": {
+          "simple": {
+            "code": 200,
+            "header": {
+              "header2": "values2"
+            },
+            "body": {
+              "content": "{\"message\":\"condition2 success\"}"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -70,6 +70,7 @@ func NewServer(p string, port int, watch bool) *Server {
 		Mocks:   make(map[string]definitions.MockDefinition),
 		Schemas: make(map[string]spec.Schema),
 	}
+
 	var err error
 	s.SerialNumber, err = machineid.ProtectedID("create-cloud")
 	if err != nil {
@@ -137,8 +138,8 @@ func (m *Server) Start(stopCh <-chan struct{}) {
 	//}
 	m.load()
 	go m.startHttpServer(stopCh)
-	//go m.startGrpcServer(stopCh)
-	//go m.startAdminServer(stopCh)
+	go m.startGrpcServer(stopCh)
+	go m.startAdminServer(stopCh)
 	klog.Infof("mock server started")
 	<-stopCh
 }
@@ -193,11 +194,14 @@ func (m *Server) loadConfig() {
 		klog.Errorf("load config.yaml failed, err: %s", err.Error())
 		return
 	}
-	err = yaml.Unmarshal(data, &m.Config)
+
+	err = yaml.Unmarshal(data, &definitions.MockConfig)
 	if err != nil {
 		klog.Errorf("Unmarshal config.yaml failed, err: %s", err.Error())
 		return
 	}
+	m.Config = definitions.MockConfig
+	m.Config.Init()
 
 }
 func (m *Server) swagger() {

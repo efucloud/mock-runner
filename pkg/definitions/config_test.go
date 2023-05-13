@@ -41,6 +41,22 @@ func TestConfig(t *testing.T) {
 				},
 			},
 		},
+		AuthConfig: &AuthConfig{OIDC: &OIDC{
+			Issuer:                "http://127.0.0.1:5556/dex",
+			ClientID:              "example-app",
+			ClientSecret:          "ZXhhbXBsZS1hcHAtc2VjcmV0",
+			AuthorizationEndpoint: "",
+			RedirectURI:           "",
+			TokenEndpoint:         "",
+			UserinfoEndPoint:      "",
+			IssuerCA:              "",
+			UsernameClaim:         "",
+			GroupsClaim:           "",
+			EmailClaim:            "",
+			Certificate:           "",
+			Scopes:                nil,
+			AuthorizationHead:     "",
+		}},
 	}
 
 	data, err := yaml.Marshal(config)

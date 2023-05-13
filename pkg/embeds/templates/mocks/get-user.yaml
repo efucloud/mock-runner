@@ -10,6 +10,7 @@ spec:
   path: /a/api/user/getUser
   consume: application/json
   produce: application/json
+  needAuth: true
   cases:
     - name: "获取用户信息"
       response:
