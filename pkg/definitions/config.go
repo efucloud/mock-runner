@@ -41,9 +41,13 @@ func (cfg *Config) Init() {
 }
 
 type AuthConfig struct {
-	OIDC *OIDC `json:"oidc,omitempty" yaml:"oidc,omitempty"` // oidc配置
+	OIDC  *OIDC  `json:"oidc,omitempty" yaml:"oidc,omitempty"` // oidc配置
+	Basic *Basic `json:"basic" yaml:"basic"`                   //
 }
-
+type Basic struct {
+	Username string `json:"username" yaml:"username"` //
+	Password string `json:"password" yaml:"password"` //
+}
 type OIDC struct {
 	// 提供商的地址，如https://gitlab.com,在不配置Certificate的情况下，程序会根据https://gitlab.com/.well-known/openid-configuration获取token的公钥
 	Issuer string `json:"issuer" yaml:"issuer"`

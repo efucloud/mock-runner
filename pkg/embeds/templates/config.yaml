@@ -30,3 +30,10 @@ authConfig:
     certificate: ""
     scopes: []
     authorizationHead: ""
+    skipClientIdCheck: false
+    skipExpiryCheck: false
+    skipIssuerCheck: false
+    insecureSkipSignatureCheck: false
+  basic:
+    username: admin
+    password: password

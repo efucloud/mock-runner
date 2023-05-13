@@ -98,9 +98,13 @@ func (m *Server) loadHttp(mockPath string, api definitions.MockDefinition) {
 	rb.Consumes(api.Spec.Consume).Produces(api.Spec.Produce)
 	rb.Filter(FilterLog)
 	if m.Config.AuthConfig != nil && api.Spec.NeedAuth {
-		rb.Filter(FilterAuth)
-		if m.Config.AuthConfig.OIDC != nil {
-			rb.Param(m.WebService.HeaderParameter(m.Config.AuthConfig.OIDC.AuthorizationHead, "auth head").
+		head := "Authorization"
+		if m.Config.AuthConfig.OIDC != nil || m.Config.AuthConfig.Basic != nil {
+			rb.Filter(FilterAuth)
+			if m.Config.AuthConfig.OIDC != nil {
+				head = m.Config.AuthConfig.OIDC.AuthorizationHead
+			}
+			rb.Param(m.WebService.HeaderParameter(head, "auth head").
 				DataType("string").Required(true))
 		}
 	}

@@ -37,6 +37,7 @@ func FilterAuth(req *restful.Request, resp *restful.Response, chain *restful.Fil
 	ctx := context.Background()
 	if authCfg != nil {
 		oidcCfg := authCfg.OIDC
+		basicCfg := authCfg.Basic
 		if oidcCfg != nil {
 			token := req.HeaderParameter(oidcCfg.AuthorizationHead)
 			if strings.HasPrefix(token, "Bearer ") || strings.HasPrefix(token, "bearer ") {
@@ -76,7 +77,7 @@ func FilterAuth(req *restful.Request, resp *restful.Response, chain *restful.Fil
 				}
 			})
 			redirecUrl := fmt.Sprintf("%s?response_type=%s&client_id=%s&redirect_uri=%s&scope=%s&state=%s",
-				oidcCfg.AuthorizationEndpoint,
+				oidcCfg.Issuer,
 				"code",
 				oidcCfg.ClientID,
 				oidcCfg.RedirectURI,
@@ -85,7 +86,6 @@ func FilterAuth(req *restful.Request, resp *restful.Response, chain *restful.Fil
 			)
 			//token 校验
 			var userInfo map[string]interface{}
-
 			if authVerifier != nil {
 				tokenInfo, err := authVerifier.Verify(ctx, token)
 				if err != nil {
@@ -113,6 +113,20 @@ func FilterAuth(req *restful.Request, resp *restful.Response, chain *restful.Fil
 			}
 			if v, ok := userInfo[oidcCfg.GroupsClaim]; ok {
 				req.Request.Header.Set("groups", fmt.Sprintf("%v", v))
+			}
+		} else if basicCfg != nil {
+			username, password, ok := req.Request.BasicAuth()
+			if !ok {
+				resp.AddHeader("WWW-Authenticate", "Basic realm=Protected Area")
+				resp.WriteErrorString(401, "401: Not Authorized")
+				return
+			}
+			if len(basicCfg.Username) != 0 && len(basicCfg.Password) != 0 {
+				if username != basicCfg.Username || password != basicCfg.Password {
+					resp.AddHeader("WWW-Authenticate", "Basic realm=Protected Area")
+					resp.WriteErrorString(401, "401: Not Authorized")
+					return
+				}
 			}
 		}
 	}
