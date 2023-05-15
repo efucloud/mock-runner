@@ -118,7 +118,7 @@ func FilterAuth(req *restful.Request, resp *restful.Response, chain *restful.Fil
 			username, password, ok := req.Request.BasicAuth()
 			if !ok {
 				resp.AddHeader("WWW-Authenticate", "Basic realm=Protected Area")
-				resp.WriteErrorString(401, "401: Not Authorized")
+				_ = resp.WriteErrorString(401, "401: Not Authorized")
 				return
 			}
 			if len(basicCfg.Username) != 0 && len(basicCfg.Password) != 0 {

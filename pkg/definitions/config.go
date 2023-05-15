@@ -20,7 +20,7 @@ import (
 	"k8s.io/kube-openapi/pkg/validation/spec"
 )
 
-type Config struct {
+type ConfigM struct {
 
 	// Info provides metadata about the API
 	Info *spec.Info `json:"info"`
@@ -34,7 +34,7 @@ type Config struct {
 	AuthConfig *AuthConfig `json:"authConfig,omitempty" yaml:"authConfig,omitempty"`
 }
 
-func (cfg *Config) Init() {
+func (cfg *ConfigM) Init() {
 	if cfg.AuthConfig != nil && cfg.AuthConfig.OIDC != nil {
 		cfg.AuthConfig.OIDC.Init()
 	}

@@ -48,7 +48,7 @@ const (
 )
 
 var (
-	MockConfig         Config
+	MockConfig         ConfigM
 	AutoImportMockData = regexp.MustCompile(`// mock runner import data: (\w+):(\w+)`)
 	AutoImportModule   = regexp.MustCompile(`// mock runner import module: (\w+.js?)`)
 )

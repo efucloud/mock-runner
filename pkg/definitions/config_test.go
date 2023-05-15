@@ -25,7 +25,7 @@ import (
 )
 
 func TestConfig(t *testing.T) {
-	config := Config{
+	config := ConfigM{
 		SwaggerVersion: "2.0",
 		Info: &spec.Info{
 			InfoProps: spec.InfoProps{

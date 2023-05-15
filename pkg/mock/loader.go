@@ -34,7 +34,7 @@ func (m *Server) loadSchemas() {
 
 	for name, data := range schemas {
 		var (
-			schema definitions.Schemas
+			schema definitions.Schema
 			err    error
 		)
 		switch suffix := strings.ToLower(filepath.Ext(name)); suffix {

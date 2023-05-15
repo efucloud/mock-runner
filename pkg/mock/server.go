@@ -24,7 +24,6 @@ import (
 	"github.com/efucloud/mock-runner/pkg/definitions"
 	"github.com/efucloud/mock-runner/pkg/embeds"
 	"github.com/efucloud/mock-runner/pkg/utils"
-	restfulspec "github.com/emicklei/go-restful-openapi/v2"
 	"github.com/emicklei/go-restful/v3"
 	"github.com/fsnotify/fsnotify"
 	"github.com/go-openapi/spec"
@@ -44,7 +43,7 @@ import (
 type Server struct {
 	Port           int
 	Path           string
-	Config         definitions.Config
+	Config         definitions.ConfigM
 	SerialNumber   string
 	lock           sync.Mutex
 	Container      *restful.Container
@@ -66,7 +65,7 @@ func NewServer(p string, port int, watch bool) *Server {
 	s := &Server{
 		Port:    port,
 		Path:    p,
-		Config:  definitions.Config{},
+		Config:  definitions.ConfigM{},
 		Mocks:   make(map[string]definitions.MockDefinition),
 		Schemas: make(map[string]spec.Schema),
 	}
@@ -205,14 +204,14 @@ func (m *Server) loadConfig() {
 
 }
 func (m *Server) swagger() {
-	c := restfulspec.Config{
+	c := definitions.SwaggerConfig{
 		WebServices: []*restful.WebService{m.WebService}, // you control what services are visible
 		APIPath:     "/apidocs.json",
 		PostBuildSwaggerObjectHandler: func(s *spec.Swagger) {
 			m.enrichSwaggerObject(s)
 		}}
 
-	m.Container.Add(restfulspec.NewOpenAPIService(c))
+	m.Container.Add(definitions.NewOpenAPIService(c))
 	m.Container.Handle("/swagger/", http.StripPrefix("/swagger/", http.FileServer(embeds.StaticFileSystem())))
 
 }

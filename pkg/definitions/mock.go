@@ -43,17 +43,17 @@ type MockDefinition struct {
 }
 
 type MockDefinitionSpec struct {
-	Protocol     string              `json:"protocol" yaml:"protocol"  validate:"oneof=http grpc websocket socketio"`
-	Method       string              `json:"method" yaml:"method" validate:"required"`
-	Request      *Schemas            `json:"request,omitempty" yaml:"request,omitempty"`
-	Responses    map[string]*Schemas `json:"responses,omitempty" yaml:"responses,omitempty"`
-	Path         string              `json:"path" yaml:"path" validate:"required"`
-	Consume      string              `json:"consume,omitempty" yaml:"consume,omitempty"`
-	Produce      string              `json:"produce,omitempty" yaml:"produce,omitempty"`
-	Parameters   []Parameter         `json:"parameters,omitempty" yaml:"parameters,omitempty"`
-	Cases        []*MockCase         `json:"cases" yaml:"cases" validate:"required"`
-	SocketConfig *SocketConfig       `json:"socketConfig,omitempty" yaml:"socketConfig,omitempty"`
-	NeedAuth     bool                `json:"needAuth,omitempty" yaml:"needAuth,omitempty"` // 需要认证
+	Protocol           string            `json:"protocol" yaml:"protocol"  validate:"oneof=http grpc websocket socketio"`
+	Method             string            `json:"method" yaml:"method" validate:"required"`
+	Path               string            `json:"path" yaml:"path" validate:"required"`
+	Consume            string            `json:"consume,omitempty" yaml:"consume,omitempty"`
+	Produce            string            `json:"produce,omitempty" yaml:"produce,omitempty"`
+	Parameters         []Parameter       `json:"parameters,omitempty" yaml:"parameters,omitempty"`
+	Cases              []*MockCase       `json:"cases" yaml:"cases" validate:"required"`
+	SocketConfig       *SocketConfig     `json:"socketConfig,omitempty" yaml:"socketConfig,omitempty"`
+	NeedAuth           bool              `json:"needAuth,omitempty" yaml:"needAuth,omitempty"` // 需要认证
+	RequestSchemaRef   string            `json:"requestSchemaRef" yaml:"requestSchemaRef"`     // 请求数据schema
+	ResponseSchemaRefs map[string]string `json:"responseSchemaRefs" yaml:"responseSchemaRefs"` // 响应数据schema
 }
 type Parameter struct {
 	In          string      `json:"in" yaml:"in"  validate:"oneof=query path head"`
@@ -67,6 +67,7 @@ type Parameter struct {
 }
 type MockCase struct {
 	Name        string         `json:"name" yaml:"name" validate:"required"`
+	Description string         `json:"description" yaml:"description"` //  步骤描述
 	Condition   *MockCondition `json:"condition,omitempty" json:"condition,omitempty"`
 	Produce     string         `json:"produce" yaml:"produce"` //
 	Response    *MockResponse  `json:"response" yaml:"response"`
