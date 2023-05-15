@@ -23,6 +23,7 @@ import (
 	"github.com/efucloud/mock-runner/pkg/config"
 	"github.com/efucloud/mock-runner/pkg/definitions"
 	"github.com/efucloud/mock-runner/pkg/embeds"
+	"github.com/efucloud/mock-runner/pkg/restfulspec"
 	"github.com/efucloud/mock-runner/pkg/utils"
 	"github.com/emicklei/go-restful/v3"
 	"github.com/fsnotify/fsnotify"
@@ -204,14 +205,14 @@ func (m *Server) loadConfig() {
 
 }
 func (m *Server) swagger() {
-	c := definitions.SwaggerConfig{
+	c := restfulspec.Config{
 		WebServices: []*restful.WebService{m.WebService}, // you control what services are visible
 		APIPath:     "/apidocs.json",
 		PostBuildSwaggerObjectHandler: func(s *spec.Swagger) {
 			m.enrichSwaggerObject(s)
 		}}
 
-	m.Container.Add(definitions.NewOpenAPIService(c))
+	m.Container.Add(restfulspec.NewOpenAPIService(c))
 	m.Container.Handle("/swagger/", http.StripPrefix("/swagger/", http.FileServer(embeds.StaticFileSystem())))
 
 }
