@@ -3,8 +3,8 @@ package restfulspec
 import (
 	"reflect"
 
+	"github.com/efucloud/mock-runner/pkg/spec"
 	restful "github.com/emicklei/go-restful/v3"
-	"github.com/go-openapi/spec"
 )
 
 func buildDefinitions(ws *restful.WebService, cfg Config) (definitions spec.Definitions) {

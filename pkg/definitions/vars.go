@@ -19,6 +19,7 @@ package definitions
 import "regexp"
 
 const (
+	DefinitionRoot        = "#/definitions/"
 	ResponseTypeSimple    = "simple"
 	ResponseTypeScript    = "script"
 	ConditionTypeSimple   = "simple"

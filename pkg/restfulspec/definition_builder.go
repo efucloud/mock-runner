@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/go-openapi/spec"
+	"github.com/efucloud/mock-runner/pkg/spec"
 )
 
 type definitionBuilder struct {
@@ -132,7 +132,7 @@ func (b definitionBuilder) addModel(st reflect.Type, nameOverride string) *spec.
 	}
 	// Needed to pass openapi validation. This field exists for json-schema compatibility,
 	// but it conflicts with the openapi specification.
-	// See https://github.com/go-openapi/spec/issues/23 for more context
+	// See https://github.com/efucloud/mock-runner/pkg/spec/issues/23 for more context
 	sm.ID = ""
 
 	// Call handler to update sch

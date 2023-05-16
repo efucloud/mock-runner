@@ -43,17 +43,21 @@ type MockDefinition struct {
 }
 
 type MockDefinitionSpec struct {
-	Protocol           string            `json:"protocol" yaml:"protocol"  validate:"oneof=http grpc websocket socketio"`
-	Method             string            `json:"method" yaml:"method" validate:"required"`
-	Path               string            `json:"path" yaml:"path" validate:"required"`
-	Consume            string            `json:"consume,omitempty" yaml:"consume,omitempty"`
-	Produce            string            `json:"produce,omitempty" yaml:"produce,omitempty"`
-	Parameters         []Parameter       `json:"parameters,omitempty" yaml:"parameters,omitempty"`
-	Cases              []*MockCase       `json:"cases" yaml:"cases" validate:"required"`
-	SocketConfig       *SocketConfig     `json:"socketConfig,omitempty" yaml:"socketConfig,omitempty"`
-	NeedAuth           bool              `json:"needAuth,omitempty" yaml:"needAuth,omitempty"` // 需要认证
-	RequestSchemaRef   string            `json:"requestSchemaRef" yaml:"requestSchemaRef"`     // 请求数据schema
-	ResponseSchemaRefs map[string]string `json:"responseSchemaRefs" yaml:"responseSchemaRefs"` // 响应数据schema
+	Protocol           string                 `json:"protocol" yaml:"protocol"  validate:"oneof=http grpc websocket socketio"`
+	Method             string                 `json:"method" yaml:"method" validate:"required"`
+	Path               string                 `json:"path" yaml:"path" validate:"required"`
+	Consume            string                 `json:"consume,omitempty" yaml:"consume,omitempty"`
+	Produce            string                 `json:"produce,omitempty" yaml:"produce,omitempty"`
+	Parameters         []Parameter            `json:"parameters,omitempty" yaml:"parameters,omitempty"`
+	Cases              []*MockCase            `json:"cases" yaml:"cases" validate:"required"`
+	SocketConfig       *SocketConfig          `json:"socketConfig,omitempty" yaml:"socketConfig,omitempty"`
+	NeedAuth           bool                   `json:"needAuth,omitempty" yaml:"needAuth,omitempty"` // 需要认证
+	RequestSchemaRef   string                 `json:"requestSchemaRef" yaml:"requestSchemaRef"`     // 请求数据schema
+	ResponseSchemaRefs map[int]ResponseSchema `json:"responseSchemaRefs" yaml:"responseSchemaRefs"` // 响应数据schema
+}
+type ResponseSchema struct {
+	Message   string `json:"message,omitempty" yaml:"message,omitempty"` // 响应说明
+	SchemaRef string `json:"schemaRef" yaml:"schemaRef"`                 // 关联的响应体
 }
 type Parameter struct {
 	In          string      `json:"in" yaml:"in"  validate:"oneof=query path head"`
@@ -145,6 +149,28 @@ func (md *MockDefinition) Default() {
 			md.Spec.Cases[i].Produce = md.Spec.Produce
 		}
 		md.Spec.Cases[i].Default()
+	}
+	// 请求体
+	reqRef := strings.TrimSpace(md.Spec.RequestSchemaRef)
+	if len(reqRef) != 0 {
+		if !strings.HasPrefix(reqRef, DefinitionRoot) {
+			if strings.HasPrefix(reqRef, "/") {
+				reqRef = reqRef[1:]
+			}
+
+			md.Spec.RequestSchemaRef = DefinitionRoot + reqRef
+		}
+	}
+	// 响应
+	for i, res := range md.Spec.ResponseSchemaRefs {
+		resRef := strings.TrimSpace(res.SchemaRef)
+		if !strings.HasPrefix(resRef, DefinitionRoot) {
+			if strings.HasPrefix(resRef, "/") {
+				resRef = resRef[1:]
+			}
+			res.SchemaRef = DefinitionRoot + resRef
+			md.Spec.ResponseSchemaRefs[i] = res
+		}
 	}
 }
 func (mc *MockCase) Default() {

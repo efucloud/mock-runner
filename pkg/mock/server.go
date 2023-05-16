@@ -24,10 +24,10 @@ import (
 	"github.com/efucloud/mock-runner/pkg/definitions"
 	"github.com/efucloud/mock-runner/pkg/embeds"
 	"github.com/efucloud/mock-runner/pkg/restfulspec"
+	"github.com/efucloud/mock-runner/pkg/spec"
 	"github.com/efucloud/mock-runner/pkg/utils"
 	"github.com/emicklei/go-restful/v3"
 	"github.com/fsnotify/fsnotify"
-	"github.com/go-openapi/spec"
 	"google.golang.org/grpc"
 	"gopkg.in/yaml.v2"
 	"io/fs"
@@ -59,16 +59,16 @@ type Server struct {
 	Apis           map[string]string
 	Labels         map[string]string
 	Mocks          map[string]definitions.MockDefinition
-	Schemas        map[string]spec.Schema
+	Definitions    map[string]spec.Schema
 }
 
 func NewServer(p string, port int, watch bool) *Server {
 	s := &Server{
-		Port:    port,
-		Path:    p,
-		Config:  definitions.ConfigM{},
-		Mocks:   make(map[string]definitions.MockDefinition),
-		Schemas: make(map[string]spec.Schema),
+		Port:        port,
+		Path:        p,
+		Config:      definitions.ConfigM{},
+		Mocks:       make(map[string]definitions.MockDefinition),
+		Definitions: make(map[string]spec.Schema),
 	}
 
 	var err error
@@ -84,7 +84,7 @@ func NewServer(p string, port int, watch bool) *Server {
 }
 func (m *Server) reset() {
 	m.Mocks = make(map[string]definitions.MockDefinition)
-	m.Schemas = make(map[string]spec.Schema)
+	m.Definitions = make(map[string]spec.Schema)
 	m.Apis = make(map[string]string)
 	m.Labels = make(map[string]string)
 	// watcher will recreate when reload
@@ -210,7 +210,9 @@ func (m *Server) swagger() {
 		APIPath:     "/apidocs.json",
 		PostBuildSwaggerObjectHandler: func(s *spec.Swagger) {
 			m.enrichSwaggerObject(s)
-		}}
+		},
+		Definitions: m.Definitions,
+	}
 
 	m.Container.Add(restfulspec.NewOpenAPIService(c))
 	m.Container.Handle("/swagger/", http.StripPrefix("/swagger/", http.FileServer(embeds.StaticFileSystem())))

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/go-openapi/spec"
+	"github.com/efucloud/mock-runner/pkg/spec"
 
 	"github.com/emicklei/go-restful/v3"
 )
@@ -106,7 +106,30 @@ func buildOperation(ws *restful.WebService, r restful.Route, patterns map[string
 	}
 	// route specific params
 	for _, param := range r.ParameterDocs {
-		p := buildParameter(r, param, patterns[param.Data().Name], cfg)
+		var p spec.Parameter
+		schemaRef := reflect.ValueOf(r.ReadSample).String()
+		if param.Kind() == restful.BodyParameterKind &&
+			reflect.TypeOf(r.ReadSample).Kind() == reflect.String &&
+			strings.HasPrefix(schemaRef, definitionRoot) {
+			if p.Schema == nil {
+				p.Schema = &spec.Schema{}
+				p.SimpleSchema = spec.SimpleSchema{}
+			}
+			p.In = "body"
+			p.Name = "body"
+			p.Required = true
+			if strings.HasPrefix(schemaRef, definitionRoot+"[]") {
+				schemaRef = definitionRoot + schemaRef[len(definitionRoot+"[]"):]
+				p.Schema.Ref, _ = spec.NewRef(schemaRef)
+				p.Schema.Type = []string{"array"}
+			} else {
+				p.Schema.Ref, _ = spec.NewRef(schemaRef)
+
+			}
+
+		} else {
+			p = buildParameter(r, param, patterns[param.Data().Name], cfg)
+		}
 		o.Parameters = append(o.Parameters, p)
 	}
 	o.Responses = new(spec.Responses)
@@ -255,7 +278,13 @@ func buildParameter(r restful.Route, restfulParam *restful.Parameter, pattern st
 
 func buildResponse(e restful.ResponseError, cfg Config) (r spec.Response) {
 	r.Description = e.Message
-	if e.Model != nil {
+	if reflect.TypeOf(e.Model).Kind() == reflect.String && strings.HasPrefix(reflect.ValueOf(e.Model).String(), definitionRoot) {
+		// 直接关联的schema
+		if r.Schema == nil {
+			r.Schema = &spec.Schema{}
+		}
+		r.Schema.Ref, _ = spec.NewRef(reflect.ValueOf(e.Model).String())
+	} else if e.Model != nil {
 		st := reflect.TypeOf(e.Model)
 		if st.Kind() == reflect.Ptr {
 			// For pointer type, use element type as the key; otherwise we'll

@@ -1,0 +1,12 @@
+required:
+  - username
+  - email
+properties:
+  username:
+    type: string
+    nullable: true
+    description: 用户名
+  email:
+    type: string
+    nullable: true
+    description: 邮箱

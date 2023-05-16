@@ -19,7 +19,9 @@ package mock
 import (
 	"encoding/json"
 	"github.com/efucloud/mock-runner/pkg/definitions"
+	"github.com/efucloud/mock-runner/pkg/spec"
 	"github.com/efucloud/mock-runner/pkg/utils"
+	yaml2 "github.com/ghodss/yaml"
 	"github.com/hashicorp/go-multierror"
 	"gopkg.in/yaml.v3"
 	"k8s.io/klog/v2"
@@ -34,25 +36,39 @@ func (m *Server) loadSchemas() {
 
 	for name, data := range schemas {
 		var (
-			schema definitions.Schema
+			schema spec.SchemaProps
 			err    error
 		)
+		fileName := ""
 		switch suffix := strings.ToLower(filepath.Ext(name)); suffix {
 		case ".json":
-			err = json.Unmarshal(data, &schema)
+			fileName = strings.TrimRight(name, ".json")
+		case ".yaml":
+			fileName = strings.TrimRight(name, ".yaml")
+			data, err = yaml2.YAMLToJSON(data)
 			if err != nil {
-				klog.Errorf("json unmarshal: %s failed, err: %s", name, err.Error())
+				klog.Errorf("%s yaml to json failed, err: %s", name, err.Error())
 				continue
 			}
-			//m.Schemas[name] = schema
-		case ".yaml", ".yml":
-			err = yaml.Unmarshal(data, &schema)
+		case ".yml":
+			fileName = strings.TrimRight(name, ".yml")
+			data, err = yaml2.YAMLToJSON(data)
 			if err != nil {
-				klog.Errorf("yaml unmarshal: %s failed, err: %s", name, err.Error())
+				klog.Errorf("%s yaml to json failed, err: %s", name, err.Error())
 				continue
 			}
-			//m.Schemas[name] = schema
+		default:
+			continue
 		}
+		err = json.Unmarshal(data, &schema)
+		if err != nil {
+			klog.Errorf("json unmarshal: %s failed, err: %s", name, err.Error())
+			continue
+		}
+		// 组装
+		var sch spec.Schema
+		sch.SchemaProps = schema
+		m.Definitions[fileName] = sch
 	}
 
 }

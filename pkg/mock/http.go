@@ -95,6 +95,16 @@ func (m *Server) loadHttp(mockPath string, api definitions.MockDefinition) {
 	default:
 		klog.Errorf("not support method: %s for api: %s, path; %s", api.Spec.Method, api.Name, api.Spec.Path)
 	}
+	// 请求
+	if api.Spec.Method != http.MethodGet && api.Spec.Method != http.MethodHead {
+		if len(api.Spec.RequestSchemaRef) > 0 && strings.HasPrefix(api.Spec.RequestSchemaRef, definitions.DefinitionRoot) {
+			rb.Reads(api.Spec.RequestSchemaRef)
+		}
+	}
+	// 响应
+	for code, res := range api.Spec.ResponseSchemaRefs {
+		rb.Returns(code, res.Message, res.SchemaRef)
+	}
 	rb.Consumes(api.Spec.Consume).Produces(api.Spec.Produce)
 	rb.Filter(FilterLog)
 	if m.Config.AuthConfig != nil && api.Spec.NeedAuth {
@@ -121,9 +131,7 @@ func (m *Server) loadHttp(mockPath string, api definitions.MockDefinition) {
 			klog.Warningf("unknown param in: %s", param.In)
 		}
 	}
-	if api.Spec.Method == http.MethodPatch || api.Spec.Method == http.MethodPost || api.Spec.Method == http.MethodPut {
-		rb.Reads(body{})
-	}
+
 	m.WebService.Route(rb.To(restful.RouteFunction(DefinitionHandler(&api))))
 	for _, ws := range m.WebService.Routes() {
 		klog.Infof("router name: %s, method: %s, consumes: [%s], produces: [%s]  path: %s, root path: %s",

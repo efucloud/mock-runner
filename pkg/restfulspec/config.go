@@ -3,8 +3,8 @@ package restfulspec
 import (
 	"reflect"
 
+	"github.com/efucloud/mock-runner/pkg/spec"
 	"github.com/emicklei/go-restful/v3"
-	"github.com/go-openapi/spec"
 )
 
 // MapSchemaFormatFunc can be used to modify typeName at definition time.
@@ -22,16 +22,17 @@ type PostBuildSwaggerObjectFunc func(s *spec.Swagger)
 
 // DefinitionNameHandlerFunc generate name by this handler for definition without json tag.
 // example: (for more, see file definition_name_test.go)
-//   field	      			 definition_name
-//   Name `json:"name"`  ->  name
-// 	 Name                ->  Name
+//
+//	  field	      			 definition_name
+//	  Name `json:"name"`  ->  name
+//		 Name                ->  Name
 //
 // there are some example provided for use
-//   DefaultNameHandler         GoRestfulDefinition -> GoRestfulDefinition (not changed)
-//   LowerSnakeCasedNameHandler  GoRestfulDefinition -> go_restful_definition
-//   LowerCamelCasedNameHandler  GoRestfulDefinition -> goRestfulDefinition
-//   GoLowerCamelCasedNameHandler HTTPRestfulDefinition -> httpRestfulDefinition
 //
+//	DefaultNameHandler         GoRestfulDefinition -> GoRestfulDefinition (not changed)
+//	LowerSnakeCasedNameHandler  GoRestfulDefinition -> go_restful_definition
+//	LowerCamelCasedNameHandler  GoRestfulDefinition -> goRestfulDefinition
+//	GoLowerCamelCasedNameHandler HTTPRestfulDefinition -> httpRestfulDefinition
 type DefinitionNameHandlerFunc func(string) string
 
 // Config holds service api metadata.
@@ -59,4 +60,5 @@ type Config struct {
 	// [optional] If set then call handler's function for to generate name by this handler for definition without json tag,
 	//   you can use you DefinitionNameHandler, also, there are four DefinitionNameHandler provided, see definition_name.go
 	DefinitionNameHandler DefinitionNameHandlerFunc
+	Definitions           spec.Definitions
 }

@@ -1,8 +1,8 @@
 package restfulspec
 
 import (
+	"github.com/efucloud/mock-runner/pkg/spec"
 	restful "github.com/emicklei/go-restful/v3"
-	"github.com/go-openapi/spec"
 )
 
 // NewOpenAPIService returns a new WebService that provides the API documentation of all services
@@ -15,8 +15,8 @@ func NewOpenAPIService(config Config) *restful.WebService {
 	if !config.DisableCORS {
 		ws.Filter(enableCORS)
 	}
-
 	swagger := BuildSwagger(config)
+	swagger.Definitions = config.Definitions
 	resource := specResource{swagger: swagger}
 	ws.Route(ws.GET("/").To(resource.getSwagger))
 	return ws

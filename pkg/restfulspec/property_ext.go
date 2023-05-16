@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/go-openapi/spec"
+	"github.com/efucloud/mock-runner/pkg/spec"
 )
 
 func initPropExtensions(ext *spec.Extensions) {

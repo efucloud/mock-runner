@@ -19,10 +19,11 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/efucloud/mock-runner/pkg/swag"
 	"github.com/go-openapi/jsonpointer"
-	"github.com/go-openapi/swag"
 )
 
+// cloudy
 // BooleanProperty creates a boolean property
 func BooleanProperty() *Schema {
 	return &Schema{SchemaProps: SchemaProps{Type: []string{"boolean"}}}
