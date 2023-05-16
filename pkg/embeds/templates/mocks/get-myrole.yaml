@@ -10,7 +10,8 @@ spec:
   path: /a/api/sysManage/getMyRole
   consume: application/json
   produce: application/json
-  requestSchemaRef: "[]account"
+  requestSchemaRef: "account"
+  requestDataValidate: true
   cases:
     - name: "获取用户角色信息"
       response:

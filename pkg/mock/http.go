@@ -152,7 +152,7 @@ func DefinitionHandler(def *definitions.MockDefinition, schemas map[string]spec.
 		return func(req *restful.Request, resp *restful.Response) {
 			data, err := io.ReadAll(req.Request.Body)
 			if err != nil {
-				resp.WriteErrorString(http.StatusBadRequest, fmt.Sprintf("read request body failed, err: %s", err.Error()))
+				_ = resp.WriteErrorString(http.StatusBadRequest, fmt.Sprintf("read request body failed, err: %s", err.Error()))
 				return
 			}
 			// 请求数据校验
@@ -165,19 +165,18 @@ func DefinitionHandler(def *definitions.MockDefinition, schemas map[string]spec.
 					}
 					if schema, ok := schemas[schemaRef]; ok {
 						// 转换包
-						if data, err := json.Marshal(schema); err == nil {
+						if schemaData, err := json.Marshal(schema); err == nil {
 							schemaGit := new(gitspec.Schema)
-							_ = json.Unmarshal(data, schemaGit)
+							_ = json.Unmarshal(schemaData, schemaGit)
 							input := map[string]interface{}{}
 							_ = json.Unmarshal(data, &input)
 							err = validate.AgainstSchema(schemaGit, input, strfmt.Default)
 							if err != nil {
-								resp.WriteErrorString(http.StatusBadRequest,
+								_ = resp.WriteErrorString(http.StatusBadRequest,
 									fmt.Sprintf("request data validate failed, err: %s", err.Error()))
 								return
 							}
 						}
-
 					}
 				}
 			}

@@ -10,3 +10,16 @@ properties:
     type: string
     nullable: true
     description: 邮箱
+  alias:
+    description: 嵌套测试
+    type: object
+    required:
+      - key1
+      - key1
+    properties:
+      key1:
+        type: string
+        description: 嵌套key1
+      key2:
+        type: string
+        description: 嵌套key1
