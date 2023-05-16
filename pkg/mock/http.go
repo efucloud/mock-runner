@@ -17,9 +17,15 @@ limitations under the License.
 package mock
 
 import (
+	"encoding/json"
+	"fmt"
 	"github.com/efucloud/mock-runner/pkg/definitions"
+	"github.com/efucloud/mock-runner/pkg/spec"
 	restfulspec "github.com/emicklei/go-restful-openapi/v2"
 	"github.com/emicklei/go-restful/v3"
+	gitspec "github.com/go-openapi/spec"
+	"github.com/go-openapi/strfmt"
+	"github.com/go-openapi/validate"
 	"github.com/gorilla/websocket"
 	"io"
 	"k8s.io/klog/v2"
@@ -131,8 +137,7 @@ func (m *Server) loadHttp(mockPath string, api definitions.MockDefinition) {
 			klog.Warningf("unknown param in: %s", param.In)
 		}
 	}
-
-	m.WebService.Route(rb.To(restful.RouteFunction(DefinitionHandler(&api))))
+	m.WebService.Route(rb.To(restful.RouteFunction(DefinitionHandler(&api, m.Definitions))))
 	for _, ws := range m.WebService.Routes() {
 		klog.Infof("router name: %s, method: %s, consumes: [%s], produces: [%s]  path: %s, root path: %s",
 			ws.Doc, ws.Method, strings.Join(ws.Consumes, ";"), strings.Join(ws.Produces, ";"), ws.Path, m.WebService.RootPath())
@@ -141,11 +146,41 @@ func (m *Server) loadHttp(mockPath string, api definitions.MockDefinition) {
 
 type APIDefinitionHandler func(req *restful.Request, resp *restful.Response)
 
-func DefinitionHandler(def *definitions.MockDefinition) APIDefinitionHandler {
+func DefinitionHandler(def *definitions.MockDefinition, schemas map[string]spec.Schema) APIDefinitionHandler {
 	klog.V(4).Infof("%s name: %s", def.Unique(), def.Name)
 	if def.Spec.Protocol == definitions.ProtocolHTTP {
 		return func(req *restful.Request, resp *restful.Response) {
-			data, _ := io.ReadAll(req.Request.Body)
+			data, err := io.ReadAll(req.Request.Body)
+			if err != nil {
+				resp.WriteErrorString(http.StatusBadRequest, fmt.Sprintf("read request body failed, err: %s", err.Error()))
+				return
+			}
+			// 请求数据校验
+			if def.Spec.RequestDataValidate && len(def.Spec.RequestSchemaRef) != 0 {
+				if def.Spec.Method != http.MethodGet && def.Spec.Method != http.MethodHead {
+					// 获取请求的schema
+					schemaRef := def.Spec.RequestSchemaRef
+					if strings.HasPrefix(schemaRef, definitions.DefinitionRoot) {
+						schemaRef = strings.TrimLeft(schemaRef, definitions.DefinitionRoot)
+					}
+					if schema, ok := schemas[schemaRef]; ok {
+						// 转换包
+						if data, err := json.Marshal(schema); err == nil {
+							schemaGit := new(gitspec.Schema)
+							_ = json.Unmarshal(data, schemaGit)
+							input := map[string]interface{}{}
+							_ = json.Unmarshal(data, &input)
+							err = validate.AgainstSchema(schemaGit, input, strfmt.Default)
+							if err != nil {
+								resp.WriteErrorString(http.StatusBadRequest,
+									fmt.Sprintf("request data validate failed, err: %s", err.Error()))
+								return
+							}
+						}
+
+					}
+				}
+			}
 			res, err := def.GetMockResponse(definitions.Request{
 				Protocol:    definitions.ProtocolHTTP,
 				HttpRequest: req,
