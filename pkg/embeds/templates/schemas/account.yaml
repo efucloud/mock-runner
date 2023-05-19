@@ -13,6 +13,7 @@ properties:
   alias:
     description: 嵌套测试
     type: object
+    nullable: true # 可以为空
     required:
       - key1
       - key1

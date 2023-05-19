@@ -41,8 +41,9 @@ func (cfg *ConfigM) Init() {
 }
 
 type AuthConfig struct {
-	OIDC  *OIDC  `json:"oidc,omitempty" yaml:"oidc,omitempty"` // oidc配置
-	Basic *Basic `json:"basic" yaml:"basic"`                   //
+	HiddenHeader bool    `json:"hiddenHeader" yaml:"hiddenHeader"`     // swagger页面显示请求头
+	OIDC         *OIDC   `json:"oidc,omitempty" yaml:"oidc,omitempty"` // oidc配置
+	Basics       []Basic `json:"basics" yaml:"basics"`                 //                    //
 }
 type Basic struct {
 	Username string `json:"username" yaml:"username"` //

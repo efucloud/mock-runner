@@ -37,9 +37,6 @@ import (
 )
 
 type body struct {
-	Name    string  `json:"name" yaml:"name"`
-	Number  int     `json:"number" yaml:"number"`
-	Message Message `json:"message" yaml:"message"`
 }
 type Message struct {
 	Code int    `json:"code" yaml:"code"`
@@ -105,7 +102,10 @@ func (m *Server) loadHttp(mockPath string, api definitions.MockDefinition) {
 	if api.Spec.Method != http.MethodGet && api.Spec.Method != http.MethodHead {
 		if len(api.Spec.RequestSchemaRef) > 0 && strings.HasPrefix(api.Spec.RequestSchemaRef, definitions.DefinitionRoot) {
 			rb.Reads(api.Spec.RequestSchemaRef)
+		} else {
+			rb.Reads(body{})
 		}
+
 	}
 	// 响应
 	for code, res := range api.Spec.ResponseSchemaRefs {
@@ -115,13 +115,18 @@ func (m *Server) loadHttp(mockPath string, api definitions.MockDefinition) {
 	rb.Filter(FilterLog)
 	if m.Config.AuthConfig != nil && api.Spec.NeedAuth {
 		head := "Authorization"
-		if m.Config.AuthConfig.OIDC != nil || m.Config.AuthConfig.Basic != nil {
-			rb.Filter(FilterAuth)
-			if m.Config.AuthConfig.OIDC != nil {
-				head = m.Config.AuthConfig.OIDC.AuthorizationHead
+		if len(m.Config.AuthConfig.Basics) > 0 {
+			rb.Filter(FilterBasicAuth)
+			if !m.Config.AuthConfig.HiddenHeader {
+				rb.Param(m.WebService.HeaderParameter(head, "basic auth head").
+					DataType("string").Required(true))
 			}
-			rb.Param(m.WebService.HeaderParameter(head, "auth head").
-				DataType("string").Required(true))
+		} else if m.Config.AuthConfig.OIDC != nil {
+			rb.Filter(FilterOIDCAuth)
+			if !m.Config.AuthConfig.HiddenHeader {
+				rb.Param(m.WebService.HeaderParameter(m.Config.AuthConfig.OIDC.AuthorizationHead, "oauth2 auth head").
+					DataType("string").Required(true))
+			}
 		}
 	}
 	rb.Notes(api.Description).Doc(api.Name).Metadata(restfulspec.KeyOpenAPITags, api.GetLabelKeys())
@@ -152,8 +157,7 @@ func DefinitionHandler(def *definitions.MockDefinition, schemas map[string]spec.
 		return func(req *restful.Request, resp *restful.Response) {
 			data, err := io.ReadAll(req.Request.Body)
 			if err != nil {
-				_ = resp.WriteErrorString(http.StatusBadRequest, fmt.Sprintf("read request body failed, err: %s", err.Error()))
-				return
+				klog.Errorf("read request body failed, err: %s", err.Error())
 			}
 			// 请求数据校验
 			if def.Spec.RequestDataValidate && len(def.Spec.RequestSchemaRef) != 0 {

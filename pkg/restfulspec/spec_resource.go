@@ -7,7 +7,7 @@ import (
 
 // NewOpenAPIService returns a new WebService that provides the API documentation of all services
 // conform the OpenAPI documentation specifcation.
-func NewOpenAPIService(config Config) *restful.WebService {
+func NewOpenAPIService(config Config, securities spec.SecurityDefinitions) *restful.WebService {
 
 	ws := new(restful.WebService)
 	ws.Path(config.APIPath)
@@ -16,7 +16,9 @@ func NewOpenAPIService(config Config) *restful.WebService {
 		ws.Filter(enableCORS)
 	}
 	swagger := BuildSwagger(config)
+	//swagger.Schemes = []string{"http", "https"}
 	swagger.Definitions = config.Definitions
+	swagger.SecurityDefinitions = securities
 	resource := specResource{swagger: swagger}
 	ws.Route(ws.GET("/").To(resource.getSwagger))
 	return ws

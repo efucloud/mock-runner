@@ -58,9 +58,11 @@ func TestConfig(t *testing.T) {
 				Scopes:                nil,
 				AuthorizationHead:     "",
 			},
-			Basic: &Basic{
-				Username: "admin",
-				Password: "password",
+			Basics: []Basic{
+				{
+					Username: "admin",
+					Password: "password",
+				},
 			},
 		},
 	}

@@ -31,24 +31,24 @@ var (
 	jwtPublicKey *rsa.PublicKey
 )
 
-func FilterAuth(req *restful.Request, resp *restful.Response, chain *restful.FilterChain) {
+func FilterOIDCAuth(req *restful.Request, resp *restful.Response, chain *restful.FilterChain) {
 	authCfg := definitions.MockConfig.AuthConfig
 	var err error
 	ctx := context.Background()
 	if authCfg != nil {
 		oidcCfg := authCfg.OIDC
-		basicCfg := authCfg.Basic
+		token := req.HeaderParameter(oidcCfg.AuthorizationHead)
 		if oidcCfg != nil {
-			token := req.HeaderParameter(oidcCfg.AuthorizationHead)
-			if strings.HasPrefix(token, "Bearer ") || strings.HasPrefix(token, "bearer ") {
-				token = token[7:]
-			}
+			token = token[7:]
 			oidcInitOnce.Do(func() {
 				if len(oidcCfg.Certificate) > 0 {
 					klog.Info("get issuer token certificate")
 					jwtPublicKey, err = jwt.ParseRSAPublicKeyFromPEM([]byte(oidcCfg.Certificate))
 					if err != nil {
-						klog.Fatalf("parse oidc public key failed, err: %s", err.Error())
+						resp.WriteHeader(http.StatusInternalServerError)
+						klog.Errorf("parse oidc public key failed, err: %s", err.Error())
+						resp.Write([]byte(err.Error()))
+						return
 					} else {
 						klog.Info("load oidc public key success")
 					}
@@ -65,13 +65,19 @@ func FilterAuth(req *restful.Request, resp *restful.Response, chain *restful.Fil
 					if len(oidcCfg.IssuerCA) > 0 && strings.HasPrefix(oidcCfg.Issuer, "https://") {
 						client, er := newHTTPClientWithCA(oidcCfg.IssuerCA, true)
 						if er != nil {
-							klog.Fatalf("create http client failed, err; %s", er.Error())
+							resp.WriteHeader(http.StatusInternalServerError)
+							klog.Errorf("create http client failed, err; %s", er.Error())
+							resp.Write([]byte(err.Error()))
+							return
 						}
 						ctx = oidc.ClientContext(context.Background(), client)
 					}
 					authProvider, err = oidc.NewProvider(ctx, oidcCfg.Issuer)
 					if err != nil {
-						klog.Fatalf("failed to request provider %s, err: %s", oidcCfg.Issuer, err.Error())
+						klog.Errorf("failed to request provider %s, err: %s", oidcCfg.Issuer, err.Error())
+						resp.WriteHeader(http.StatusInternalServerError)
+						resp.Write([]byte(err.Error()))
+						return
 					}
 					authVerifier = authProvider.Verifier(&oidc.Config{ClientID: oidcCfg.ClientID})
 				}
@@ -114,20 +120,35 @@ func FilterAuth(req *restful.Request, resp *restful.Response, chain *restful.Fil
 			if v, ok := userInfo[oidcCfg.GroupsClaim]; ok {
 				req.Request.Header.Set("groups", fmt.Sprintf("%v", v))
 			}
-		} else if basicCfg != nil {
+		}
+	}
+	chain.ProcessFilter(req, resp)
+}
+
+func FilterBasicAuth(req *restful.Request, resp *restful.Response, chain *restful.FilterChain) {
+	authCfg := definitions.MockConfig.AuthConfig
+	if authCfg != nil {
+		basics := authCfg.Basics
+		if len(basics) > 0 {
 			username, password, ok := req.Request.BasicAuth()
 			if !ok {
 				resp.AddHeader("WWW-Authenticate", "Basic realm=Protected Area")
 				_ = resp.WriteErrorString(401, "401: Not Authorized")
 				return
 			}
-			if len(basicCfg.Username) != 0 && len(basicCfg.Password) != 0 {
-				if username != basicCfg.Username || password != basicCfg.Password {
-					resp.AddHeader("WWW-Authenticate", "Basic realm=Protected Area")
-					resp.WriteErrorString(401, "401: Not Authorized")
-					return
+			authed := false
+			for _, p := range basics {
+				if username == p.Username && password == p.Password {
+					authed = true
 				}
 			}
+			if !authed {
+				resp.AddHeader("WWW-Authenticate", "Basic realm=Protected Area")
+				resp.WriteErrorString(401, "401: Not Authorized")
+				return
+			}
+
+			req.Request.Header.Set("username", username)
 		}
 	}
 	chain.ProcessFilter(req, resp)

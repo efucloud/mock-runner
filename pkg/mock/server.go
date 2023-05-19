@@ -56,6 +56,7 @@ type Server struct {
 	grpcServer     *grpc.Server
 	watcher        *fsnotify.Watcher
 	GRPCMethods    sync.Map
+	EnableGRPC     bool // 是否开启grpc
 	Apis           map[string]string
 	Labels         map[string]string
 	Mocks          map[string]definitions.MockDefinition
@@ -131,14 +132,16 @@ func (m *Server) Start(stopCh <-chan struct{}) {
 		klog.Fatal(err)
 	}
 	m.reset()
-	//if m.watcher != nil {
-	//	go func() {
-	//		m.startWatcher(stopCh)
-	//	}()
-	//}
+	if m.watcher != nil {
+		go func() {
+			m.startWatcher(stopCh)
+		}()
+	}
 	m.load()
 	go m.startHttpServer(stopCh)
-	go m.startGrpcServer(stopCh)
+	if m.EnableGRPC {
+		go m.startGrpcServer(stopCh)
+	}
 	go m.startAdminServer(stopCh)
 	klog.Infof("mock server started")
 	<-stopCh
@@ -171,7 +174,6 @@ func (m *Server) startWatcher(stopCh <-chan struct{}) {
 				klog.Errorf("watch %s err: %s", m.Path, err.Error())
 				return
 			}
-
 		}
 	}
 
@@ -213,8 +215,30 @@ func (m *Server) swagger() {
 		},
 		Definitions: m.Definitions,
 	}
+	securities := make(map[string]*spec.SecurityScheme)
+	if m.Config.AuthConfig != nil {
+		if m.Config.AuthConfig.OIDC != nil {
+			oidcCfg := m.Config.AuthConfig.OIDC
+			var security spec.SecurityScheme
+			security.Name = "OIDC"
+			security.AuthorizationURL = oidcCfg.AuthorizationEndpoint
+			for _, s := range oidcCfg.Scopes {
+				security.Scopes[s] = s
+			}
+			security.Flow = "authorizationCode"
+			security.Type = "oauth2"
+			securities[security.Name] = &security
+		}
+		if len(m.Config.AuthConfig.Basics) > 0 {
+			var security spec.SecurityScheme
+			security.Name = "basic"
+			security.Type = "basic"
+			security.In = "header"
+			securities[security.Name] = &security
+		}
+	}
+	m.Container.Add(restfulspec.NewOpenAPIService(c, securities))
 
-	m.Container.Add(restfulspec.NewOpenAPIService(c))
 	m.Container.Handle("/swagger/", http.StripPrefix("/swagger/", http.FileServer(embeds.StaticFileSystem())))
 
 }

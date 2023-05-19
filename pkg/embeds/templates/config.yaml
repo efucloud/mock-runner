@@ -15,25 +15,6 @@ info:
     version: 1.1.0
 swaggerVersion: "2.0"
 authConfig:
-  oidc:
-    issuer: http://127.0.0.1:5556/dex
-    clientId: example-app
-    clientSecret: ZXhhbXBsZS1hcHAtc2VjcmV0
-    authorizationEndpoint: ""
-    redirectUri: ""
-    tokenEndpoint: ""
-    userinfoEndPoint: ""
-    issuerCa: ""
-    usernameClaim: ""
-    groupsClaim: ""
-    emailClaim: ""
-    certificate: ""
-    scopes: []
-    authorizationHead: ""
-    skipClientIdCheck: false
-    skipExpiryCheck: false
-    skipIssuerCheck: false
-    insecureSkipSignatureCheck: false
-  basic:
-    username: admin
-    password: password
+  basics:
+    - username: admin
+      password: password

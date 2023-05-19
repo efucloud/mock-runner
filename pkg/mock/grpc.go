@@ -148,9 +148,11 @@ func (m *Server) loadProtos() {
 			klog.Errorf("failed to parse file: %s, err: %s", relPath, err)
 			return nil
 		}
+		if len(fds) > 0 {
+			m.EnableGRPC = true
+		}
 		for _, fd := range fds {
 			for _, service := range fd.GetServices() {
-
 				for _, method := range service.GetMethods() {
 					klog.V(4).Infof("method: %s, fullyQualifiedName: %s, input_type: %s, output_type: %s",
 						method.GetName(), method.GetFullyQualifiedName(), method.GetInputType().GetName(), method.GetOutputType().GetName())
