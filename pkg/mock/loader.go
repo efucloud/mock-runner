@@ -42,16 +42,16 @@ func (m *Server) loadSchemas() {
 		fileName := ""
 		switch suffix := strings.ToLower(filepath.Ext(name)); suffix {
 		case ".json":
-			fileName = strings.TrimRight(name, ".json")
+			fileName = name[:len(name)-len(".json")]
 		case ".yaml":
-			fileName = strings.TrimRight(name, ".yaml")
+			fileName = name[:len(name)-len(".yaml")]
 			data, err = yaml2.YAMLToJSON(data)
 			if err != nil {
 				klog.Errorf("%s yaml to json failed, err: %s", name, err.Error())
 				continue
 			}
 		case ".yml":
-			fileName = strings.TrimRight(name, ".yml")
+			fileName = name[:len(name)-len(".yml")]
 			data, err = yaml2.YAMLToJSON(data)
 			if err != nil {
 				klog.Errorf("%s yaml to json failed, err: %s", name, err.Error())
@@ -65,6 +65,7 @@ func (m *Server) loadSchemas() {
 			klog.Errorf("json unmarshal: %s failed, err: %s", name, err.Error())
 			continue
 		}
+		schema.DefaultValue()
 		// 组装
 		var sch spec.Schema
 		sch.SchemaProps = schema

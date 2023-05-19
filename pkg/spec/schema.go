@@ -644,3 +644,6 @@ func (s *Schema) UnmarshalJSON(data []byte) error {
 
 	return nil
 }
+func (s *SchemaProps) DefaultValue() {
+	s.Schema = s.Schema
+}

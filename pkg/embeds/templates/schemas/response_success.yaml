@@ -1,0 +1,10 @@
+properties:
+  code:
+    type: integer
+    description: 响应码
+  msg:
+    type: string
+    description: 提示信息
+  data:
+    description: 响应数据
+    "$ref": "#/definitions/normal_body"

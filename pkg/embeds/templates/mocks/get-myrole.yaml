@@ -13,12 +13,16 @@ spec:
   requestSchemaRef: "account"
   requestDataValidate: true
   responseSchemaRefs:
+    200:
+      schemaRef: response_success
+      message: "正常响应"
     500:
-      schemaRef: response
+      schemaRef: response_failed
       message: "程序内部错误"
     401:
-      schemaRef: response
+      schemaRef: response_failed
       message: "需要认证"
+
   cases:
     - name: "获取用户角色信息"
       response:

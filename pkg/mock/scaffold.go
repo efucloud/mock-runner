@@ -82,7 +82,7 @@ func createFile(fName string, content []byte, cover bool) (err error) {
 			return fmt.Errorf("file: %s exist", fName)
 		} else {
 			klog.Infof("file: %s exist, will try to cover it's content", fName)
-			err = os.Remove(fName)
+			err = os.RemoveAll(fName)
 			if err == nil {
 				return ioutil.WriteFile(fName, content, os.ModePerm)
 			} else {
