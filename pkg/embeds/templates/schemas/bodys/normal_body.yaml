@@ -1,0 +1,10 @@
+
+properties:
+  key1:
+    type: string
+    nullable: true
+    description: embeds正常响应body key1
+  key2:
+    type: string
+    nullable: true
+    description: embeds 正常响应body key2

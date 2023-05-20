@@ -123,6 +123,7 @@ func (m *Server) reset() {
 	klog.V(4).Infof("server reset success")
 }
 func (m *Server) Start(stopCh <-chan struct{}) {
+	//todo 注册
 	m.adminServer = new(http.Server)
 	m.adminServer.Addr = fmt.Sprintf(":%d", m.Port)
 	m.adminContainer = restful.NewContainer()
