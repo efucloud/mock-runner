@@ -17,9 +17,11 @@ limitations under the License.
 package options
 
 type ServerRunOptions struct {
-	Path  string
-	Port  int
-	Watch bool
+	Path                 string
+	Port                 int
+	Watch                bool
+	CreativeCloudAddress string
+	User                 string
 }
 
 func NewServerRunOptions() *ServerRunOptions {

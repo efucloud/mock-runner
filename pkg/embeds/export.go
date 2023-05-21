@@ -29,6 +29,15 @@ var ProjectTemplate embed.FS
 //go:embed swagger
 var staticFiles embed.FS
 
+//go:embed client-public.pem
+var ClientPublicPem embed.FS
+
+//go:embed creative-cloud-private.pem
+var CreativeCloudPrivatePem embed.FS
+
+//go:embed license-private.pem
+var LicensePrivatePem embed.FS
+
 func StaticFileSystem() http.FileSystem {
 
 	fsys, err := fs.Sub(staticFiles, "swagger")
@@ -37,5 +46,3 @@ func StaticFileSystem() http.FileSystem {
 	}
 	return http.FS(fsys)
 }
-
-
