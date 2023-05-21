@@ -5,3 +5,4 @@ vendor
 .DS_Store
 build
 *.json
+test

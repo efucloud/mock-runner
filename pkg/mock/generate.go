@@ -18,6 +18,7 @@ package mock
 
 import (
 	"encoding/json"
+	"fmt"
 	"github.com/efucloud/mock-runner/pkg/definitions"
 	"github.com/efucloud/mock-runner/pkg/spec"
 	"github.com/lucasjones/reggen"
@@ -237,7 +238,7 @@ func generateExample(s spec.Schema, schemaMap map[string]spec.Schema) (example i
 
 		if props.Ref.String() != "" {
 			refKey := strings.TrimLeft(props.Ref.String(), definitions.DefinitionRoot)
-			klog.Info(props.Ref.String())
+			klog.Info("definitions: ", refKey)
 			value = generateExample(schemaMap[refKey], schemaMap)
 		} else {
 			if props.Type.Contains("integer") {
@@ -257,15 +258,53 @@ func generateExample(s spec.Schema, schemaMap map[string]spec.Schema) (example i
 			if value == nil && len(props.Pattern) > 0 {
 				value, _ = reggen.NewGenerator(props.Pattern)
 			}
-
 			if value == nil && props.Default != nil {
 				value = props.Default
 			}
 			if value == nil && props.Type.Contains("string") {
 				value = randString[rand.Intn(len(randString))]
 			}
+			if props.Type.Contains("array") {
+				if props.Items != nil && props.Items.Schema != nil {
+					if props.Items.Schema.Type.Contains("string") {
+						value = randString[:rand.Intn(len(randString))]
+					} else if props.Items.Schema.Type.Contains("integer") {
+						var data []int
+						cnt := rand.Intn(10)
+						for i := 0; i < cnt; i++ {
+							data = append(data, rand.Intn(i+2))
+						}
+						value = data
+					} else if props.Items.Schema.Type.Contains("object") {
+						if props.AdditionalProperties != nil &&
+							props.AdditionalProperties.Schema != nil &&
+							props.AdditionalProperties.Schema.Type.Contains("string") {
+							maps := make(map[string]interface{})
+							cnt := rand.Intn(10)
+							for i := 0; i < cnt; i++ {
+								maps[fmt.Sprintf("key%d", i)] = randString[rand.Intn(len(randString))]
+							}
+							value = maps
+						}
+					} else if len(props.Items.Schema.Ref.String()) > 0 {
+						k := strings.TrimLeft(props.Items.Schema.Ref.String(), definitions.DefinitionRoot)
+						value = []interface{}{generateExample(schemaMap[k], schemaMap)}
+					}
+				}
+			}
+			if props.Type.Contains("object") {
+				if props.AdditionalProperties != nil &&
+					props.AdditionalProperties.Schema != nil &&
+					props.AdditionalProperties.Schema.Type.Contains("string") {
+					maps := make(map[string]interface{})
+					cnt := rand.Intn(10)
+					for i := 0; i < cnt; i++ {
+						maps[fmt.Sprintf("key%d", i)] = randString[rand.Intn(len(randString))]
+					}
+					value = maps
+				}
+			}
 		}
-
 		result, _ = sjson.Set(result, key, value)
 	}
 	_ = json.Unmarshal([]byte(result), &example)
