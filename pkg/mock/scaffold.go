@@ -26,7 +26,7 @@ import (
 	"strings"
 )
 
-func Scaffold(project string) {
+func Scaffold(project string, empty bool) {
 	basePath := "templates"
 	dirs, files, err := getAllFiles(basePath)
 	if err != nil {
@@ -42,6 +42,13 @@ func Scaffold(project string) {
 	}
 	// create files
 	for _, f := range files {
+		if empty {
+			if strings.HasSuffix(f, ".json") ||
+				strings.HasSuffix(f, ".yaml") ||
+				strings.HasSuffix(f, ".yml") {
+				continue
+			}
+		}
 		if strings.HasSuffix(f, "gitignore") {
 			continue
 		}

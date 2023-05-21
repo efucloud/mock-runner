@@ -17,7 +17,7 @@ limitations under the License.
 package definitions
 
 import (
-	"k8s.io/kube-openapi/pkg/validation/spec"
+	"github.com/efucloud/mock-runner/pkg/spec"
 )
 
 type ConfigM struct {

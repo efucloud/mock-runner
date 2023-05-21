@@ -27,8 +27,7 @@ func NewRunnerServerCommand() *cobra.Command {
 	s := options.NewServerRunOptions()
 	cmd := &cobra.Command{
 		Use:   "server",
-		Long:  `start mock http server`,
-		Short: "mock-runner server",
+		Short: "start mock-runner server",
 		Example: `mock-runner server
 metrics url is :metrics-port/metrics
 swagger url is :metrics-port/swagger

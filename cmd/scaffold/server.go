@@ -26,11 +26,8 @@ import (
 func NewScaffoldCommand() *cobra.Command {
 	s := options.NewScaffoldOptions()
 	cmd := &cobra.Command{
-		Use: "create",
-		Long: `mock project scaffold
-mock-runner create ${project}
-`,
-		Short:        "mock-runner create",
+		Use:          "create",
+		Short:        "create mock-runner project template",
 		Example:      "mock-runner create mock-project",
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -46,6 +43,6 @@ mock-runner create ${project}
 	return cmd
 }
 func run(o *options.ScaffoldOptions) (err error) {
-	mock.Scaffold(o.Project)
+	mock.Scaffold(o.Project, false)
 	return nil
 }

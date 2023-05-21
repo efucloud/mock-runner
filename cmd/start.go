@@ -18,6 +18,7 @@ package main
 
 import (
 	"flag"
+	"github.com/efucloud/mock-runner/cmd/generate"
 	"github.com/efucloud/mock-runner/cmd/scaffold"
 	"github.com/efucloud/mock-runner/cmd/server"
 	"github.com/spf13/cobra"
@@ -46,6 +47,7 @@ func commandRoot() *cobra.Command {
 
 	rootCmd.AddCommand(server.NewRunnerServerCommand())
 	rootCmd.AddCommand(scaffold.NewScaffoldCommand())
+	rootCmd.AddCommand(generate.NewGenerateCommand())
 	return rootCmd
 }
 

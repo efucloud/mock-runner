@@ -17,10 +17,9 @@ package spec
 import (
 	"encoding/json"
 	"fmt"
-	"strings"
-
 	"github.com/efucloud/mock-runner/pkg/swag"
 	"github.com/go-openapi/jsonpointer"
+	"strings"
 )
 
 // cloudy
