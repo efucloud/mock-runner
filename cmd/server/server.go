@@ -48,7 +48,7 @@ swagger json request url is :metrics-port+1/apidocs.json
 	flags := cmd.Flags()
 	flags.StringVarP(&s.Path, "path", "p", "", "mock repo path")
 	flags.StringVarP(&s.CreativeCloudAddress, "address", "d", "http://localhost:9006", "creative cloud address")
-	flags.StringVarP(&s.User, "user", "u", "admin", "developer name")
+	flags.StringVarP(&s.Developer, "developer", "d", "admin", "developer name")
 	flags.BoolVarP(&s.Watch, "watch", "w", true, "watch path, if path's files changed will restart mock server to reload data")
 	flags.IntVarP(&s.Port, "port", "a", 9000, "admin port, http port is metrics port+1, grpc port is metrics port+2")
 	return cmd
@@ -57,19 +57,18 @@ func run(o *options.ServerRunOptions, stopCh <-chan struct{}) error {
 	if len(o.CreativeCloudAddress) == 0 {
 		o.CreativeCloudAddress = os.Getenv("EFUCLOUD_CREATIVE_CLOUD_ADDRESS")
 	}
-	if len(o.User) == 0 {
-		o.User = os.Getenv("EFUCLOUD_USER")
+	if len(o.Developer) == 0 {
+		o.Developer = os.Getenv("EFUCLOUD_DEVELOPER")
 	}
-	//todo  校验是否为企业版或者机器在白名单中
 	machId, _ := machineid.ID()
 	user := common.GetWhiteList(machId)
 	// user 不为空说明查到了白名单信息
-	if len(user) == 0 {
+	if len(user) != 0 {
 		klog.Infof("user: %s in whitelist", user)
 	} else {
 		// 向creative-cloud注册客户端
 		// 校验许可
-		if err := license.Validate(o.User, o.CreativeCloudAddress); err != nil {
+		if err := license.Validate(o.Developer, o.CreativeCloudAddress); err != nil {
 			klog.Fatal(err)
 		} else {
 			klog.Info("license validate success")

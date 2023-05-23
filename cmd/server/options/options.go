@@ -21,7 +21,7 @@ type ServerRunOptions struct {
 	Port                 int
 	Watch                bool
 	CreativeCloudAddress string
-	User                 string
+	Developer            string
 }
 
 func NewServerRunOptions() *ServerRunOptions {

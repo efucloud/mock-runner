@@ -34,8 +34,6 @@ func Validate(username, address string) (err error) {
 	appInfo.GoVersion = config.GoVersion
 	appInfo.BuildDate = config.BuildDate
 	extend := make(map[string]string)
-	extend["id"] = common.NewSecureID(16)
-	extend["user"] = username
 	appInfo.Extend = extend
 	data, err = json.Marshal(appInfo)
 	if err != nil {
