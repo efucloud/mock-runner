@@ -20,7 +20,7 @@ import (
 	"time"
 )
 
-func Validate(username, address string) (err error) {
+func Validate(developer, address string) (err error) {
 	var data []byte
 	var publicKey *rsa.PublicKey
 	publicKey, err = embeds.GetClientPublicPem()
@@ -33,8 +33,7 @@ func Validate(username, address string) (err error) {
 	appInfo.Commit = config.Commit
 	appInfo.GoVersion = config.GoVersion
 	appInfo.BuildDate = config.BuildDate
-	extend := make(map[string]string)
-	appInfo.Extend = extend
+	appInfo.Developer = developer
 	data, err = json.Marshal(appInfo)
 	if err != nil {
 		klog.Errorf("json marshal data failed, err: %s", err.Error())
