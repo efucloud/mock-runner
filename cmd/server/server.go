@@ -48,7 +48,7 @@ swagger json request url is :metrics-port+1/apidocs.json
 	flags := cmd.Flags()
 	flags.StringVarP(&s.Path, "path", "p", "", "mock repo path")
 	flags.StringVarP(&s.CreativeCloudAddress, "address", "d", "http://localhost:9006", "creative cloud address")
-	flags.StringVarP(&s.Developer, "developer", "d", "admin", "developer name")
+	flags.StringVarP(&s.Developer, "developer", "u", "admin", "developer name")
 	flags.BoolVarP(&s.Watch, "watch", "w", true, "watch path, if path's files changed will restart mock server to reload data")
 	flags.IntVarP(&s.Port, "port", "a", 9000, "admin port, http port is metrics port+1, grpc port is metrics port+2")
 	return cmd
