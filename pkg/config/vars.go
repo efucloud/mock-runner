@@ -22,3 +22,9 @@ var (
 	MockData    = &sync.Map{}
 	JavaScripts = &sync.Map{}
 )
+
+var (
+	GoVersion string
+	Commit    string
+	BuildDate string
+)

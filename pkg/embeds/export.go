@@ -17,7 +17,9 @@ limitations under the License.
 package embeds
 
 import (
+	"crypto/rsa"
 	"embed"
+	"github.com/golang-jwt/jwt/v4"
 	"io/fs"
 	"k8s.io/klog/v2"
 	"net/http"
@@ -30,13 +32,42 @@ var ProjectTemplate embed.FS
 var staticFiles embed.FS
 
 //go:embed client-public.pem
-var ClientPublicPem embed.FS
-
-//go:embed creative-cloud-private.pem
-var CreativeCloudPrivatePem embed.FS
+var clientPublicPem embed.FS
 
 //go:embed license-private.pem
-var LicensePrivatePem embed.FS
+var licensePrivatePem embed.FS
+
+//go:embed creative-cloud-private.pem
+var creativeCloudPrivatePem embed.FS
+
+func GetClientPublicPem() (publicKey *rsa.PublicKey, err error) {
+	var data []byte
+	data, err = clientPublicPem.ReadFile("client-public.pem")
+	if err != nil {
+		return nil, err
+	}
+	publicKey, err = jwt.ParseRSAPublicKeyFromPEM(data)
+	return
+}
+
+func GetLicensePrivatePem() (privateKey *rsa.PrivateKey, err error) {
+	var data []byte
+	data, err = licensePrivatePem.ReadFile("license-private.pem")
+	if err != nil {
+		return nil, err
+	}
+	privateKey, err = jwt.ParseRSAPrivateKeyFromPEM(data)
+	return
+}
+func GetCreativeCloudPrivatePem() (privateKey *rsa.PrivateKey, err error) {
+	var data []byte
+	data, err = creativeCloudPrivatePem.ReadFile("creative-cloud-private.pem")
+	if err != nil {
+		return nil, err
+	}
+	privateKey, err = jwt.ParseRSAPrivateKeyFromPEM(data)
+	return
+}
 
 func StaticFileSystem() http.FileSystem {
 

@@ -73,7 +73,7 @@ func NewServer(p string, port int, watch bool) *Server {
 	}
 
 	var err error
-	s.SerialNumber, err = machineid.ProtectedID("create-cloud")
+	s.SerialNumber, err = machineid.ProtectedID("mock-runner")
 	if err != nil {
 		klog.Fatal(err)
 	}

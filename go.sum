@@ -33,6 +33,16 @@ github.com/dop251/goja_nodejs v0.0.0-20221009164102-3aa5028e57f6 h1:p3QZwRRfCN7Q
 github.com/dop251/goja_nodejs v0.0.0-20221009164102-3aa5028e57f6/go.mod h1:+CJy9V5cGycP5qwp6RM5jLg+TFEMyGtD7A9xUbU/BOQ=
 github.com/efucloud/common v0.0.0-20230507114242-eb33c83eadee h1:IMZfgrTgBgkYK8DKO6MZ6BSrZg3hM779AnRsZ20gUXk=
 github.com/efucloud/common v0.0.0-20230507114242-eb33c83eadee/go.mod h1:JtSj6KO6/DFUOh/bu5VINuZXE/6mwk25twAw/Q9hTHo=
+github.com/efucloud/common v0.0.0-20230521050232-1514133731cc h1:fHVk3A+yvmh8983nUoTMLzTkfM+R0xATj/tO5jdEytc=
+github.com/efucloud/common v0.0.0-20230521050232-1514133731cc/go.mod h1:JtSj6KO6/DFUOh/bu5VINuZXE/6mwk25twAw/Q9hTHo=
+github.com/efucloud/common v0.0.0-20230521050314-890bbb1582bb h1:BR2in9HqKdUKUakoqiyVZ59bazdSipCtykhdUguUO0w=
+github.com/efucloud/common v0.0.0-20230521050314-890bbb1582bb/go.mod h1:JtSj6KO6/DFUOh/bu5VINuZXE/6mwk25twAw/Q9hTHo=
+github.com/efucloud/common v0.0.0-20230522102805-9b46d5e5ac8a h1:j+OFHB6+22RVMXD388fGRFsfAgwOFbcTZxDZ8/lKCVM=
+github.com/efucloud/common v0.0.0-20230522102805-9b46d5e5ac8a/go.mod h1:f+ax/aqn6liLJUvf2/GpkkoYLqMQq3X8KQfatX7We74=
+github.com/efucloud/common v0.0.0-20230522104059-edec06bdadf7 h1:puPR0tMQNxnRZWOf37fLMd+maH4sQ3KLNFgP2Qputec=
+github.com/efucloud/common v0.0.0-20230522104059-edec06bdadf7/go.mod h1:f+ax/aqn6liLJUvf2/GpkkoYLqMQq3X8KQfatX7We74=
+github.com/efucloud/common v0.0.0-20230523130544-b6e56c678e09 h1:Ymezc0N+qToB2AgLa6E2oGQpZzzyko3IdCJBhwbR5Wk=
+github.com/efucloud/common v0.0.0-20230523130544-b6e56c678e09/go.mod h1:f+ax/aqn6liLJUvf2/GpkkoYLqMQq3X8KQfatX7We74=
 github.com/emicklei/go-restful-openapi/v2 v2.9.0 h1:djsWqjhI0EVYfkLCCX6jZxUkLmYUq2q9tt09ZbixfyE=
 github.com/emicklei/go-restful-openapi/v2 v2.9.0/go.mod h1:VKNgZyYviM1hnyrjD9RDzP2RuE94xTXxV+u6MGN4v4k=
 github.com/emicklei/go-restful/v3 v3.7.3/go.mod h1:6n3XBCmQQb25CM2LCACGz8ukIrRry+4bhvbpWn3mrbc=

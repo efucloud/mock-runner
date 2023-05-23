@@ -17,10 +17,14 @@ limitations under the License.
 package server
 
 import (
+	"github.com/denisbrodbeck/machineid"
+	"github.com/efucloud/common"
 	"github.com/efucloud/common/signals"
 	"github.com/efucloud/mock-runner/cmd/server/options"
+	"github.com/efucloud/mock-runner/pkg/license"
 	"github.com/efucloud/mock-runner/pkg/mock"
 	"github.com/spf13/cobra"
+	"k8s.io/klog/v2"
 	"os"
 )
 
@@ -43,8 +47,8 @@ swagger json request url is :metrics-port+1/apidocs.json
 	}
 	flags := cmd.Flags()
 	flags.StringVarP(&s.Path, "path", "p", "", "mock repo path")
-	flags.StringVarP(&s.CreativeCloudAddress, "address", "d", "", "creative cloud address")
-	flags.StringVarP(&s.User, "user", "u", "", "developer name")
+	flags.StringVarP(&s.CreativeCloudAddress, "address", "d", "http://localhost:9006", "creative cloud address")
+	flags.StringVarP(&s.User, "user", "u", "admin", "developer name")
 	flags.BoolVarP(&s.Watch, "watch", "w", true, "watch path, if path's files changed will restart mock server to reload data")
 	flags.IntVarP(&s.Port, "port", "a", 9000, "admin port, http port is metrics port+1, grpc port is metrics port+2")
 	return cmd
@@ -57,6 +61,20 @@ func run(o *options.ServerRunOptions, stopCh <-chan struct{}) error {
 		o.User = os.Getenv("EFUCLOUD_USER")
 	}
 	//todo  校验是否为企业版或者机器在白名单中
+	machId, _ := machineid.ID()
+	user := common.GetWhiteList(machId)
+	// user 不为空说明查到了白名单信息
+	if len(user) == 0 {
+		klog.Infof("user: %s in whitelist", user)
+	} else {
+		// 向creative-cloud注册客户端
+		// 校验许可
+		if err := license.Validate(o.User, o.CreativeCloudAddress); err != nil {
+			klog.Fatal(err)
+		} else {
+			klog.Info("license validate success")
+		}
+	}
 	server := mock.NewServer(o.Path, o.Port, o.Watch)
 	server.Start(stopCh)
 	return nil
