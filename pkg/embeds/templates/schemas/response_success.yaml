@@ -8,3 +8,7 @@ properties:
   data:
     description: 响应数据
     "$ref": "#/definitions/normal_body"
+    examples:
+      "200":
+        key1: "key1 examples"
+        key2: "key2 examples"

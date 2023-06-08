@@ -26,6 +26,7 @@ import (
 	"github.com/spf13/cobra"
 	"k8s.io/klog/v2"
 	"os"
+	"strings"
 )
 
 func NewRunnerServerCommand() *cobra.Command {
@@ -46,11 +47,12 @@ swagger json request url is :metrics-port+1/apidocs.json
 		},
 	}
 	flags := cmd.Flags()
-	flags.StringVarP(&s.Path, "path", "p", "", "mock repo path")
+	flags.StringVarP(&s.ProjectPath, "path", "p", "", "mock repo path")
+	flags.StringVarP(&s.MeterBoardAddress, "meter-board", "m", "", "meter board workspace object upload address")
 	flags.StringVarP(&s.CreativeCloudAddress, "address", "d", "http://localhost:9006", "creative cloud address")
 	flags.StringVarP(&s.Developer, "developer", "u", "admin", "developer name")
 	flags.BoolVarP(&s.Watch, "watch", "w", true, "watch path, if path's files changed will restart mock server to reload data")
-	flags.IntVarP(&s.Port, "port", "a", 9000, "admin port, http port is metrics port+1, grpc port is metrics port+2")
+	flags.IntVarP(&s.Port, "port", "a", 9001, "admin port, http port is metrics port+1, grpc port is metrics port+2")
 	return cmd
 }
 func run(o *options.ServerRunOptions, stopCh <-chan struct{}) error {
@@ -74,7 +76,8 @@ func run(o *options.ServerRunOptions, stopCh <-chan struct{}) error {
 			klog.Info("license validate success")
 		}
 	}
-	server := mock.NewServer(o.Path, o.Port, o.Watch)
+	o.MeterBoardAddress = strings.TrimSuffix(o.MeterBoardAddress, "/") + "/"
+	server := mock.NewServer(o.ProjectPath, o.MeterBoardAddress, o.Port, o.Watch)
 	server.Start(stopCh)
 	return nil
 }

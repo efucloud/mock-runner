@@ -15,13 +15,17 @@ func NewOpenAPIService(config Config, securities spec.SecurityDefinitions) *rest
 	if !config.DisableCORS {
 		ws.Filter(enableCORS)
 	}
+	swagger := NewOpenAPISwagger(config, securities)
+	resource := specResource{swagger: swagger}
+	ws.Route(ws.GET("/").To(resource.getSwagger))
+	return ws
+}
+func NewOpenAPISwagger(config Config, securities spec.SecurityDefinitions) *spec.Swagger {
 	swagger := BuildSwagger(config)
 	//swagger.Schemes = []string{"http", "https"}
 	swagger.Definitions = config.Definitions
 	swagger.SecurityDefinitions = securities
-	resource := specResource{swagger: swagger}
-	ws.Route(ws.GET("/").To(resource.getSwagger))
-	return ws
+	return swagger
 }
 
 // BuildSwagger returns a Swagger object for all services' API endpoints.

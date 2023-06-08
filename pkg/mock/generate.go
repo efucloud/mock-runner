@@ -17,10 +17,11 @@ limitations under the License.
 package mock
 
 import (
-	"encoding/json"
 	"fmt"
+	"github.com/brianvoe/gofakeit/v6"
 	"github.com/efucloud/mock-runner/pkg/definitions"
 	"github.com/efucloud/mock-runner/pkg/spec"
+	"github.com/go-jose/go-jose/v3/json"
 	"github.com/lucasjones/reggen"
 	"github.com/tidwall/sjson"
 	"gopkg.in/yaml.v2"
@@ -299,7 +300,7 @@ func generateExample(s spec.Schema, schemaMap map[string]spec.Schema) (example i
 					maps := make(map[string]interface{})
 					cnt := rand.Intn(10)
 					for i := 0; i < cnt; i++ {
-						maps[fmt.Sprintf("key%d", i)] = randString[rand.Intn(len(randString))]
+						maps[gofakeit.NounCollectivePeople()] = randString[rand.Intn(len(randString))]
 					}
 					value = maps
 				}

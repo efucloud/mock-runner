@@ -11,3 +11,10 @@
 - [ ] 协议: dubbo
 - [x] 协议: websocket
 - [x] 脚本: javascript
+
+[//]: # (数据生成)
+https://github.com/brianvoe/gofakeit
+
+```shell
+mock-runner server -v=4 -p=./test -m=http://localhost:9015/api/v1/minio/upload/workspace/workspace1/mock-runner/code
+```

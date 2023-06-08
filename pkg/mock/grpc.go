@@ -119,7 +119,7 @@ func (m *Server) GetMethod(name string) (*desc.MethodDescriptor, bool) {
 	return val.(*desc.MethodDescriptor), true
 }
 func (m *Server) loadProtos() {
-	p := path.Join(m.Path, ProtosPath)
+	p := path.Join(m.ProjectPath, ProtosPath)
 	klog.Infof("load grpc protos from path: %s", p)
 	filepath.Walk(p, func(path string, info fs.FileInfo, err error) error {
 		if err != nil {

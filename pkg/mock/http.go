@@ -55,7 +55,7 @@ func (m *Server) startHttpServer(stopCh <-chan struct{}) {
 }
 
 func (m *Server) loadStatic() {
-	staticPath := path.Join(m.Path, StaticsPath)
+	staticPath := path.Join(m.ProjectPath, StaticsPath)
 	_, err := os.Open(staticPath)
 	if err == nil {
 		m.StaticHandler = http.FileServer(http.Dir(staticPath))

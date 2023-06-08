@@ -21,7 +21,6 @@ import (
 )
 
 type ConfigM struct {
-
 	// Info provides metadata about the API
 	Info *spec.Info `json:"info"`
 	// 生成swagger的版本

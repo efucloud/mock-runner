@@ -31,8 +31,8 @@ import (
 )
 
 func (m *Server) loadSchemas() {
-	klog.V(4).Infof("ready to load mock api schemas from: %s", m.Path)
-	schemas := utils.LoadDirFileData(path.Join(m.Path, SchemasPath))
+	klog.V(4).Infof("ready to load mock api schemas from: %s", m.ProjectPath)
+	schemas := utils.LoadDirFileData(path.Join(m.ProjectPath, SchemasPath))
 
 	for name, data := range schemas {
 		var (
@@ -74,8 +74,8 @@ func (m *Server) loadSchemas() {
 
 }
 func (m *Server) loadMocks() {
-	klog.V(4).Infof("ready to load definitions from: %s", m.Path)
-	mocks := utils.LoadDirFileData(path.Join(m.Path, MocksPath))
+	klog.V(4).Infof("ready to load definitions from: %s", m.ProjectPath)
+	mocks := utils.LoadDirFileData(path.Join(m.ProjectPath, MocksPath))
 	for mockPath, data := range mocks {
 		var (
 			mockDef definitions.MockDefinition

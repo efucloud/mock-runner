@@ -42,34 +42,36 @@ import (
 )
 
 type Server struct {
-	Port           int
-	Path           string
-	Config         definitions.ConfigM
-	SerialNumber   string
-	lock           sync.Mutex
-	Container      *restful.Container
-	adminContainer *restful.Container
-	StaticHandler  http.Handler
-	WebService     *restful.WebService
-	httpServer     *http.Server
-	adminServer    *http.Server
-	grpcServer     *grpc.Server
-	watcher        *fsnotify.Watcher
-	GRPCMethods    sync.Map
-	EnableGRPC     bool // 是否开启grpc
-	Apis           map[string]string
-	Labels         map[string]string
-	Mocks          map[string]definitions.MockDefinition
-	Definitions    map[string]spec.Schema
+	Port              int
+	ProjectPath       string
+	MeterBoardAddress string
+	Config            definitions.ConfigM
+	SerialNumber      string
+	lock              sync.Mutex
+	Container         *restful.Container
+	adminContainer    *restful.Container
+	StaticHandler     http.Handler
+	WebService        *restful.WebService
+	httpServer        *http.Server
+	adminServer       *http.Server
+	grpcServer        *grpc.Server
+	watcher           *fsnotify.Watcher
+	GRPCMethods       sync.Map
+	EnableGRPC        bool // 是否开启grpc
+	Apis              map[string]string
+	Labels            map[string]string
+	Mocks             map[string]definitions.MockDefinition
+	Definitions       map[string]spec.Schema
 }
 
-func NewServer(p string, port int, watch bool) *Server {
+func NewServer(projectPath, meterBoardAddress string, port int, watch bool) *Server {
 	s := &Server{
-		Port:        port,
-		Path:        p,
-		Config:      definitions.ConfigM{},
-		Mocks:       make(map[string]definitions.MockDefinition),
-		Definitions: make(map[string]spec.Schema),
+		Port:              port,
+		ProjectPath:       projectPath,
+		MeterBoardAddress: meterBoardAddress,
+		Config:            definitions.ConfigM{},
+		Mocks:             make(map[string]definitions.MockDefinition),
+		Definitions:       make(map[string]spec.Schema),
 	}
 
 	var err error
@@ -153,7 +155,7 @@ func (m *Server) startWatcher(stopCh <-chan struct{}) {
 		klog.Warningf("watcher is empty, may init failed")
 		return
 	}
-	filepath.Walk(m.Path, func(p string, info fs.FileInfo, err error) error {
+	filepath.Walk(m.ProjectPath, func(p string, info fs.FileInfo, err error) error {
 		err = m.watcher.Add(p)
 		if err != nil {
 			klog.Errorf("watch %s failed, err: %s", p, err)
@@ -172,7 +174,7 @@ func (m *Server) startWatcher(stopCh <-chan struct{}) {
 			}
 		case err, ok := <-m.watcher.Errors:
 			if ok {
-				klog.Errorf("watch %s err: %s", m.Path, err.Error())
+				klog.Errorf("watch %s err: %s", m.ProjectPath, err.Error())
 				return
 			}
 		}
@@ -192,7 +194,7 @@ func (m *Server) load() {
 
 }
 func (m *Server) loadConfig() {
-	data, err := ioutil.ReadFile(path.Join(m.Path, "config.yaml"))
+	data, err := ioutil.ReadFile(path.Join(m.ProjectPath, "config.yaml"))
 	if err != nil {
 		klog.Errorf("load config.yaml failed, err: %s", err.Error())
 		return
@@ -216,6 +218,7 @@ func (m *Server) swagger() {
 		},
 		Definitions: m.Definitions,
 	}
+	configM = &c
 	securities := make(map[string]*spec.SecurityScheme)
 	if m.Config.AuthConfig != nil {
 		if m.Config.AuthConfig.OIDC != nil {
@@ -238,6 +241,7 @@ func (m *Server) swagger() {
 			securities[security.Name] = &security
 		}
 	}
+	securitiesM = securities
 	m.Container.Add(restfulspec.NewOpenAPIService(c, securities))
 
 	m.Container.Handle("/swagger/", http.StripPrefix("/swagger/", http.FileServer(embeds.StaticFileSystem())))
@@ -279,7 +283,7 @@ func (m *Server) enrichSwaggerObject(swo *spec.Swagger) {
 }
 
 func (m *Server) loadDatas() {
-	p := path.Join(m.Path, DataPath)
+	p := path.Join(m.ProjectPath, DataPath)
 	klog.V(4).Infof("ready to load mock data from path: %s", p)
 	datas := utils.LoadDirFileData(p)
 	for k, v := range datas {
@@ -292,7 +296,7 @@ func (m *Server) loadDatas() {
 }
 
 func (m *Server) loadJavaScripts() {
-	p := path.Join(m.Path, JavaScriptPath)
+	p := path.Join(m.ProjectPath, JavaScriptPath)
 	klog.V(4).Infof("ready to load javascript data from path: %s", p)
 	datas := utils.LoadDirFileData(p)
 	for k, v := range datas {

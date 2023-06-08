@@ -17,8 +17,9 @@ limitations under the License.
 package options
 
 type ServerRunOptions struct {
-	Path                 string
+	ProjectPath          string
 	Port                 int
+	MeterBoardAddress    string
 	Watch                bool
 	CreativeCloudAddress string
 	Developer            string

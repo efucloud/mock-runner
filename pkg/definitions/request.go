@@ -49,9 +49,9 @@ type Request struct {
 
 func (req *Request) Name() (name string) {
 	if ProtocolGRPC == req.Protocol {
-		name = fmt.Sprintf("Protocol: %s, Path: %s", req.Protocol, req.GrpcRequest.Path)
+		name = fmt.Sprintf("Protocol: %s, ProjectPath: %s", req.Protocol, req.GrpcRequest.Path)
 	} else {
-		name = fmt.Sprintf("Protocol: %s, Path: %s", req.Protocol, req.HttpRequest.Request.RequestURI)
+		name = fmt.Sprintf("Protocol: %s, ProjectPath: %s", req.Protocol, req.HttpRequest.Request.RequestURI)
 	}
 	return name
 }

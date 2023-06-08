@@ -3,6 +3,7 @@ module github.com/efucloud/mock-runner
 go 1.20
 
 require (
+	github.com/brianvoe/gofakeit/v6 v6.21.0
 	github.com/coreos/go-oidc/v3 v3.5.0
 	github.com/denisbrodbeck/machineid v1.0.1
 	github.com/dop251/goja v0.0.0-20221003171542-5ea1285e6c91
@@ -12,6 +13,7 @@ require (
 	github.com/emicklei/go-restful/v3 v3.10.1
 	github.com/fsnotify/fsnotify v1.5.4
 	github.com/ghodss/yaml v1.0.0
+	github.com/go-jose/go-jose/v3 v3.0.0
 	github.com/go-openapi/spec v0.20.6
 	github.com/go-openapi/strfmt v0.21.7
 	github.com/go-openapi/validate v0.22.1
@@ -32,7 +34,6 @@ require (
 require (
 	github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2 // indirect
 	github.com/dlclark/regexp2 v1.7.0 // indirect
-	github.com/go-jose/go-jose/v3 v3.0.0 // indirect
 	github.com/go-openapi/analysis v0.21.4 // indirect
 	github.com/go-openapi/errors v0.20.3 // indirect
 	github.com/go-openapi/loads v0.21.1 // indirect

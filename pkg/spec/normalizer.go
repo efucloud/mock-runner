@@ -26,8 +26,8 @@ const fileScheme = "file"
 //
 // NOTE(windows): there is a tolerance over the strict URI format on windows.
 //
-// The normalizer accepts relative file URLs like 'Path\File.JSON' as well as absolute file URLs like
-// 'C:\Path\file.Yaml'.
+// The normalizer accepts relative file URLs like 'ProjectPath\File.JSON' as well as absolute file URLs like
+// 'C:\ProjectPath\file.Yaml'.
 //
 // Both are canonicalized with a "file://" scheme, slashes and a lower-cased path:
 // 'file:///c:/path/file.yaml'
